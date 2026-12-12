@@ -152,7 +152,7 @@ Run the database-backed suite in the PostgreSQL container environment:
 ```powershell
 docker compose exec web python manage.py check
 docker compose exec web python manage.py makemigrations --check --dry-run
-docker compose exec web python manage.py test tests --noinput
+docker compose exec -e DJANGO_HTTPS=0 -e DJANGO_TRUST_PROXY_HEADERS=0 web python manage.py test tests --noinput
 ```
 
 The configured PostgreSQL role created by the standard image can create the temporary Django test database. The tests use temporary screenshot directories and clean up after themselves. Run them on a staging installation; do not use test settings to run the operational service.

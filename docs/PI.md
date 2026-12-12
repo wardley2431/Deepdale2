@@ -133,7 +133,7 @@ For automated checks, use an isolated staging installation with sufficient disk 
 
 ```sh
 docker compose exec web python manage.py makemigrations --check --dry-run
-docker compose exec web python manage.py test tests --noinput
+docker compose exec -e DJANGO_HTTPS=0 -e DJANGO_TRUST_PROXY_HEADERS=0 web python manage.py test tests --noinput
 ```
 
 The Django test runner creates a separate temporary test database; use staging when validating a release. Also verify Administrator login, Training tasks, Live quiz PIN joining, WSG signal generation/review, theory submission and release, and private screenshot upload/retrieval from a LAN browser after installation or updates.
@@ -144,4 +144,4 @@ The [official Python image catalogue](https://github.com/docker-library/official
 
 The pinned [psycopg-binary 3.3.6](https://pypi.org/project/psycopg-binary/3.3.6/) and [Pillow 12.3.0](https://pypi.org/project/pillow/12.3.0/) releases publish CPython 3.12 manylinux ARM64 wheels. [ReportLab 4.4.9](https://pypi.org/project/reportlab/4.4.9/) publishes a platform-independent Python wheel. The Debian Bookworm base supplies compatible glibc; the image installs wheels only and fails clearly if an unsupported dependency/platform combination is introduced. Dependency installation occurs during image build, and normal browser operation still uses local assets without Internet services.
 
-These image/package architecture checks are based on primary publisher metadata. The Pi helper and ARM64 image startup have not been run on Raspberry Pi hardware in the implementation workspace. Complete the installation and browser checks on the target Pi before relying on it for a class.
+These image/package architecture checks are based on primary publisher metadata. The [ARM64 workflow](https://github.com/wardley2431/Deepdale2/actions/workflows/pi.yml) checks the Compose deployment on an ARM64 Linux runner. Physical Raspberry Pi hardware and classroom load still need local validation. Complete the installation and browser checks on the target Pi before relying on it for a class.

@@ -13,12 +13,11 @@ docker compose build
 docker compose up -d
 docker compose ps
 docker compose logs --tail 100 db web
-docker compose exec web python manage.py seed_catalogue
 docker compose exec web python manage.py create_administrator --username admin
 docker compose exec web python manage.py check
 ```
 
-Use `docker compose config --quiet` instead of displaying the expanded configuration, which would include your environment secrets. Startup waits for `pg_isready`, applies Django migrations and collects local static files. Web health checks request `/health/`, which checks database connectivity without disclosing configuration. The web container runs as UID/GID 10001. Named media volumes inherit the prepared directory ownership. The default exposed application port is 8000.
+Use `docker compose config --quiet` instead of displaying the expanded configuration, which would include your environment secrets. Startup waits for `pg_isready`, applies Django migrations, seeds the catalogue and WSG2 mappings and collects local static files. Web health checks request `/health/`, which checks database connectivity without disclosing configuration. The web container runs as UID/GID 10001. Named media volumes inherit the prepared directory ownership. The default exposed application port is 8000.
 
 Allow the chosen port in the Windows firewall only for the intended private LAN profile/subnet. Validate access from a second LAN computer using the configured host IP/DNS name. The application does not load assets from an Internet CDN and does not require an Internet route once images are present.
 
@@ -26,9 +25,7 @@ The initial Compose configuration has one web service with two Gunicorn workers 
 
 ## Target-host verification
 
-Completed development validation on 2 October 2026: 93 Django tests passed using the SQLite test backend; migrations applied; Django checks and migration drift checks were clean. Production HTTPS settings passed `check --deploy` with zero issues, and WhiteNoise collected 134 static sources with 374 postprocessed outputs. Browser smoke tests covered 18 Administrator routes, trainee credential change, draft measurement entry, clipboard/file evidence, submission locking, pending review and concealed exam feedback. Desktop/tablet checks produced no JavaScript errors or external network requests. These checks do not replace the Docker/PostgreSQL checks below. The default HTTP configuration may emit Django's HTTPS/security-cookie deployment recommendations; the HTTPS configuration enables those protections explicitly.
-
-Docker was unavailable in the implementation workspace; image build, Linux entrypoint execution, PostgreSQL migrations/locks and Compose startup remain unverified there. Before operational use, run these checks on the target or equivalent staging host:
+Run the checks below on a staging installation before operational use. The HTTP test client needs HTTPS redirection disabled only in the test process. These command-line overrides leave the running server configuration unchanged. The GitHub Actions workflow also runs a clean ARM64 build and PostgreSQL test suite for each push to main.
 
 For an offline installation with transferred images, replace `docker compose up -d --build` below with `docker compose up -d --no-build --pull never`. The remaining verification commands use the running containers and need no Internet access.
 
@@ -38,7 +35,7 @@ docker compose up -d --build
 docker compose ps
 docker compose exec web python manage.py showmigrations
 docker compose exec web python manage.py makemigrations --check --dry-run
-docker compose exec web python manage.py test tests --noinput
+docker compose exec -e DJANGO_HTTPS=0 -e DJANGO_TRUST_PROXY_HEADERS=0 web python manage.py test tests --noinput
 Invoke-RestMethod http://localhost:8000/health/
 ```
 

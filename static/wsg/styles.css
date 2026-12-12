@@ -12,7 +12,7 @@
 .wsg-shell .app-shell {
   display: grid;
   grid-template-columns: minmax(320px, 390px) 1fr;
-  min-height: 100vh;
+  min-height: auto;
 }
 .wsg-shell .controls {
   padding: 22px;
@@ -133,11 +133,13 @@
 }
 .wsg-shell .workspace {
   min-width: 0;
+  width: 100%;
+  margin: 0 auto;
   padding: 22px;
 }
 .wsg-shell .summary {
   display: grid;
-  grid-template-columns: repeat(4, minmax(120px, 1fr)) auto;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -156,7 +158,9 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
 }
 .wsg-shell .download {
   display: inline-flex;
@@ -222,30 +226,35 @@
   transform: translateY(0);
 }
 
+.wsg-shell .wsg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.wsg-shell .wsg-captures {
+  padding: 12px;
+  margin-bottom: 16px;
+}
+.wsg-shell [hidden] { display: none !important; }
+.wsg-shell .toast { display: block; }
+
 @media (max-width: 1050px) {
-  .app-shell {
-    grid-template-columns: 1fr;
+  .wsg-shell .app-shell {
+    grid-template-columns: minmax(0, 1fr);
   }
-.wsg-shell .controls {
+  .wsg-shell .controls {
     border-right: 0;
     border-bottom: 1px solid var(--border);
-  }
-.wsg-shell .summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 700px) {
-  .controls,
-  .workspace {
-    padding: 16px;
-  }
-.wsg-shell .grid-two, .wsg-shell .button-row, .wsg-shell .summary {
-    grid-template-columns: 1fr;
-  }
-.wsg-shell canvas {
-    height: 260px;
-  }
+  .wsg-shell .controls,
+  .wsg-shell .workspace { padding: 14px; }
+  .wsg-shell .grid-two,
+  .wsg-shell .button-row { grid-template-columns: minmax(0, 1fr); }
+  .wsg-shell .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wsg-shell canvas { height: 260px; }
+  .wsg-shell .download { padding: 6px 9px; min-width: 0; }
 }
-
-.wsg-shell .app-shell {min-height:auto;} .wsg-shell .wsg-actions {display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;} .wsg-shell .wsg-captures {padding:12px;margin-bottom:16px;} .wsg-shell [hidden] {display:none!important;} .wsg-shell .toast {display:block;} .wsg-shell .summary {grid-template-columns:repeat(4,minmax(75px,1fr));} .wsg-shell .downloads {grid-column:1/-1;justify-content:flex-start;}

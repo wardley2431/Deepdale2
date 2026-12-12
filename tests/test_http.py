@@ -97,11 +97,10 @@ class ObjectPrivacyHTTPTests(DomainTestCase):
         self.assertEqual(self.client.get('/private-evidence/' + evidence.image.name).status_code, 404)
         self.client.force_login(self.trainee)
         response = self.client.get(reverse('evidence_file', args=[evidence.pk]))
-        self.addCleanup(response.close)
         self.assertEqual(response.status_code, 200)
         self.assertIn('no-store', response['Cache-Control'])
         self.assertEqual(response['X-Content-Type-Options'], 'nosniff')
-        response.close()
+        self.assertEqual(b''.join(response.streaming_content), png_bytes())
 
     def test_instructor_sees_submitted_work_across_courses_and_not_drafts(self):
         draft = self.make_log()
@@ -114,9 +113,8 @@ class ObjectPrivacyHTTPTests(DomainTestCase):
         self.assertEqual(self.client.get(reverse('log_detail', args=[draft.pk])).status_code, 200)
         self.assertEqual(self.client.get(reverse('task_detail', args=[self.task.pk])).status_code, 200)
         response = self.client.get(reverse('evidence_file', args=[evidence.pk]))
-        self.addCleanup(response.close)
         self.assertEqual(response.status_code, 200)
-        response.close()
+        self.assertEqual(b''.join(response.streaming_content), png_bytes())
 
     def test_instructor_log_default_filter_and_all_courses_option(self):
         normal = self.submit(self.make_log())
@@ -359,9 +357,10 @@ class OperationalHTTPTests(DomainTestCase):
         })
         log = Log.objects.get(task=self.task)
         response = self.client.get(reverse('evidence_file', args=[log.evidence.get().pk]))
-        self.addCleanup(response.close)
         self.assertEqual(response['Content-Type'], 'image/jpeg')
-        response.close()
+        with Image.open(io.BytesIO(b''.join(response.streaming_content))) as downloaded:
+            self.assertEqual(downloaded.format, 'JPEG')
+            downloaded.verify()
 
     def test_invalid_review_decision_and_filter_do_not_crash_server(self):
         self.require_evidence()
