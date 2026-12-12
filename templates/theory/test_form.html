@@ -1,0 +1,33 @@
+{% extends 'theory/base.html' %}
+{% load static %}
+{% block theory_content %}
+    <div class="page-heading"><div><div class="eyebrow">ASSESSMENT DESIGN</div><h1>{{ title }}</h1><p>Choose 1–100 questions, give each a different position and set marks. Course assignments already published remain unchanged.</p></div><a href="{% url 'theory:question_create' %}" class="btn btn-outline-primary">Create bank question</a></div>
+    <form method="post">
+        {% csrf_token %}
+        <div class="card form-card mb-4"><div class="card-body">{% include 'includes/form_fields.html' %}</div></div>
+        <div class="card table-card">
+            <div class="card-header"><h2>Questions in this Test</h2><button type="button" class="btn btn-sm btn-outline-primary" data-add-theory-question>Add question row</button></div>
+            <div class="card-body py-3">{{ formset.management_form }}{{ formset.non_form_errors }}</div>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Bank question</th><th>Position</th><th>Marks</th><th>Remove</th></tr></thead>
+                    <tbody data-theory-question-rows>
+                        {% for row in formset %}
+                            <tr>
+                                <td>{{ row.id }}{{ row.question }}{{ row.question.errors }}{{ row.non_field_errors }}</td>
+                                <td>{{ row.position }}{{ row.position.errors }}</td>
+                                <td>{{ row.marks }}{{ row.marks.errors }}</td>
+                                <td><label>{{ row.DELETE }} Remove</label></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <template id="theory-empty-question-row">
+            <tr><td>{{ formset.empty_form.id }}{{ formset.empty_form.question }}</td><td>{{ formset.empty_form.position }}</td><td>{{ formset.empty_form.marks }}</td><td><label>{{ formset.empty_form.DELETE }} Remove</label></td></tr>
+        </template>
+        <div class="form-actions"><button class="btn btn-primary">Save Test</button><a href="{% url 'theory:test_list' %}" class="btn btn-outline-secondary">Cancel</a></div>
+    </form>
+{% endblock %}
+{% block scripts %}<script src="{% static 'theory/editor.js' %}" defer></script>{% endblock %}

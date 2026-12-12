@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">{{ log.course|default:'PREVIOUS COURSE' }} · LOG {{ log.pk }}</div>
+            <h1>{{ log.task.name }}</h1>
+            <p>{{ log.trainee.get_full_name|default:log.trainee.username }} · {{ log.trainee.username }}{% if log.submitted_at %} · Submitted {{ log.submitted_at|date:'d M Y H:i' }}Z{% endif %}</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">{% if editable %}<a class="btn btn-outline-primary" href="{% url 'log_edit' log.task_id %}">Edit Draft</a><a class="btn btn-primary" href="{% url 'log_submit' log.pk %}">Submit Log</a>{% endif %}{% if user.is_instructor and log.state == 'submitted' %}{% if not log.exam_mode_snapshot %}<a class="btn btn-outline-secondary" href="{% url 'log_reopen' log.pk %}">Reopen Submission</a>{% endif %}<a class="btn btn-outline-danger" href="{% url 'delete' 'log' log.pk %}">Delete</a>{% endif %}</div>
+    </div>
+    {% if log.state == 'draft' %}
+        <div class="alert alert-info">Draft — measurements and evidence are saved. {% if editable %}Review your work and submit when ready.{% else %}This Draft belongs to an earlier or inactive Course Task and cannot be edited.{% endif %}</div>
+    {% elif not show_feedback %}
+        <div class="alert alert-info"><strong>Submitted — awaiting result release.</strong> Your Instructor will release Exam feedback when the assessment is ready.</div>
+    {% else %}
+        <div class="result-panel {% if log.pending_review %}pending{% endif %}">
+            <div>
+                <div class="eyebrow">{% if log.pending_review %}AWAITING INSTRUCTOR REVIEW{% else %}TASK RESULT{% endif %}</div>
+                <strong class="result-score">{{ log.percentage|floatformat:2 }}<span>%</span></strong>
+                <p class="mb-0">{% if log.pending_review %}Provisional until required screenshots are reviewed{% else %}Assessment complete{% endif %}</p>
+            </div>
+            <div class="result-breakdown"><span>Total marks<strong>{{ log.total_awarded|floatformat:2 }} / {{ log.total_available|floatformat:2 }}</strong></span><span>Automatic subtotal<strong>{{ log.automatic_score|floatformat:2 }}</strong></span>{% if log.exam_mode_snapshot %}<span>Exam feedback<strong>{% if log.released_at %}Released{% else %}Instructor view · unreleased{% endif %}</strong></span>{% endif %}</div>
+        </div>
+    {% endif %}
+    <div class="card table-card mt-4">
+        <div class="card-header">
+            <h2>{% if show_feedback %}Measurement feedback{% else %}Saved measurements{% endif %}</h2>
+        </div>
+        {% if show_feedback and log.time_mode_snapshot == 'recent' %}
+            <div class="alert alert-info m-3">Recent-window time criterion: {{ recent_window_start|date:'d M Y H:i' }}Z through {{ log.reference_time_snapshot|date:'d M Y H:i' }}Z inclusive. {% if not log.lookback_minutes_snapshot %}Reference minute only.{% endif %}</div>
+        {% endif %}
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Measurement</th>
+                        <th>Your value</th>
+                        {% if show_feedback %}
+                            <th>Expected / criterion</th>
+                            <th>Tolerance</th>
+                            <th>Marks</th>
+                            <th>Status</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if show_feedback %}
+                        {% for result in results %}
+                            <tr>
+                                <td>{{ result.field_name }}{% if result.unit %}<small class="d-block text-muted">{{ result.unit }}</small>{% endif %}</td>
+                                <td>{{ result.submitted_text|default:'Blank' }}</td>
+                                <td>{% if result.scoring_mode == 'recent' %}Recent window above{% else %}{{ result.expected_text|default:'Intentionally blank' }}{% endif %}</td>
+                                <td>{% if result.data_type == 'decimal' or result.data_type == 'integer' %}±{{ result.tolerance }}{% if result.unit %} {{ result.unit }}{% endif %}{% else %}—{% endif %}</td>
+                                <td>{{ result.awarded_marks }} / {{ result.available_marks }}{% if result.penalty %}<small class="d-block text-danger">−{{ result.penalty }} penalty</small>{% endif %}</td>
+                                <td><span class="badge-soft {% if result.status == 'correct' %}green{% elif result.status == 'irrelevant' or result.status == 'incorrect' %}red{% endif %}">{{ result.get_status_display|default:result.status }}</span></td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="empty-state">No automatic measurement criteria.</td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        {% for value in values %}
+                            <tr>
+                                <td>{{ value.field.name }}{% if value.field.unit %}<small class="d-block text-muted">{{ value.field.unit }}</small>{% endif %}</td>
+                                <td>{% if value.value is None or value.value == '' %}Blank{% elif value.field.data_type == 'datetime' %}{{ value.value|date:'d M Y H:i' }}Z{% else %}{{ value.value }}{% endif %}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="2" class="empty-state">No saved measurements.</td>
+                            </tr>
+                        {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% if evidence %}
+        <div class="section-heading mt-4">
+            <h2>Screenshot evidence</h2>
+        </div>
+        <div class="row g-4">
+            {% for item in evidence %}
+                <div class="col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <h2>Screenshot {{ item.position }}</h2>
+                            {% if show_feedback and log.state == 'submitted' %}
+                                <span class="badge-soft {% if item.status == 'approved' %}green{% elif item.status == 'rejected' %}red{% else %}amber{% endif %}">{{ item.get_status_display|default:item.status }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="card-body">
+                            <p class="fw-semibold">{{ item.label }}</p>
+                            {% if item.image %}
+                                <a href="{% url 'evidence_file' item.pk %}" target="_blank" rel="noopener"><img class="saved-evidence" src="{% url 'evidence_file' item.pk %}" alt="{{ item.label }}"></a>
+                            {% else %}
+                                <div class="empty-state evidence-missing">No screenshot supplied.</div>
+                            {% endif %}
+                            {% if show_feedback and log.state == 'submitted' %}
+                                <p class="small mt-3 mb-1">Available marks: {{ item.marks_available }}{% if item.status == 'approved' %} · Awarded: {{ item.marks_available }}{% elif item.status == 'rejected' %} · Awarded: 0{% else %} · Awaiting Instructor Review{% endif %}</p>
+                                {% if item.comment %}
+                                    <div class="feedback-comment mt-3"><strong>Instructor feedback</strong>{{ item.comment|linebreaks }}</div>
+                                {% endif %}
+                            {% endif %}
+                            {% if user.is_instructor and log.state == 'submitted' %}
+                                <form method="post" action="{% url 'evidence_review' item.pk %}" class="mt-3">
+                                    {% csrf_token %}
+                                    <label class="form-label" for="comment-{{ item.pk }}">Screenshot feedback</label>
+                                    <textarea class="form-control" name="comment" id="comment-{{ item.pk }}" maxlength="4000" rows="3">{{ item.comment }}</textarea>
+                                    <div class="d-flex gap-2 mt-3">
+                                        <button class="btn btn-success" name="decision" value="approved" {% if not item.image %}disabled{% endif %}>Confirm correct</button>
+                                        <button class="btn btn-outline-danger" name="decision" value="rejected">Reject evidence</button>
+                                    </div>
+                                    {% if not item.image %}
+                                        <div class="form-text">Missing images must be rejected to complete the review.</div>
+                                    {% endif %}
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% if show_feedback %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <h2>Instructor comment</h2>
+            </div>
+            <div class="card-body">
+                {% if user.is_instructor %}
+                    <form method="post" action="{% url 'log_comment' log.pk %}">
+                        {% csrf_token %}
+                        <label class="visually-hidden" for="instructor-comment">Instructor comment</label>
+                        <textarea class="form-control" name="comment" id="instructor-comment" maxlength="8000" rows="4">{{ log.instructor_comment }}</textarea>
+                        <button class="btn btn-primary mt-3">Save comment</button>
+                    </form>
+                {% else %}
+                    {{ log.instructor_comment|default:'No Instructor comment.'|linebreaks }}
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

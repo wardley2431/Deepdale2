@@ -1,0 +1,154 @@
+{% extends 'base.html' %}{% load static %}
+{% block content %}
+    <div class="wsg-shell"><div class="app-shell">
+      <aside class="controls">
+        <div class="brand">
+          <div class="mark" aria-hidden="true"></div>
+          <div>
+            <h1>WSG2</h1>
+            <p>Training signal generator</p>
+          </div>
+        </div>
+
+        <form id="signalForm" data-generate-url="{% url 'wsg:generate' %}">{% csrf_token %}
+          <label>
+            <span>Mode</span>
+            <select id="mode" name="mode">
+              <option value="fsk">2-FSK</option>
+              <option value="mfsk">M-FSK</option>
+              <option value="psk">M-PSK</option>
+              <option value="multitone">Multitone</option>
+            </select>
+          </label>
+
+          <label>
+            <span>Payload mode</span>
+            <select id="payloadMode" name="payloadMode">
+              <option value="random">Random bits</option>
+              <option value="ascii">ASCII text</option>
+              <option value="bitstring">Bitstring</option>
+              <option value="symbols">Tone symbols</option>
+            </select>
+          </label>
+
+          <label class="field payload-field payload-ascii">
+            <span>ASCII text</span>
+            <textarea id="asciiText" name="asciiText" rows="2" placeholder="Example: HELLO WORLD"></textarea>
+          </label>
+
+          <label class="field payload-field payload-bitstring">
+            <span>Bitstring payload</span>
+            <textarea id="bitstring" name="bitstring" rows="3" placeholder="Example: 0100100001000101"></textarea>
+          </label>
+
+          <label class="field payload-field payload-symbols">
+            <span>Tone symbols</span>
+            <textarea id="toneSymbols" name="toneSymbols" rows="2" placeholder="Example for 5-tone MFSK: 0 1 2 3 4 3 2 1"></textarea>
+          </label>
+
+          <div class="grid-two">
+            <label><span>Sample rate</span><input id="fs" type="number" min="8000" max="192000" step="1000"></label>
+            <label><span>Baud</span><input id="baud" type="number" min="1" step="1"></label>
+            <label><span>Amplitude</span><input id="amp" type="number" min="0" max="1" step="0.01"></label>
+            <label><span>Seed</span><input id="seed" type="number" min="0" step="1"></label>
+            <label><span>Bits</span><input id="bits" type="number" min="1" step="1"></label>
+            <label><span>Symbols</span><input id="symbols" type="number" min="1" step="1"></label>
+          </div>
+
+          <section class="mode-panel mode-fsk mode-mfsk mode-psk">
+            <h2>Single Carrier</h2>
+            <div class="grid-two">
+              <label><span>Carrier Hz</span><input id="fc" type="number" min="1" step="1"></label>
+              <label class="mode-field mode-fsk"><span>FSK excursion</span><input id="exc" type="number" min="1" step="1"></label>
+              <label class="mode-field mode-mfsk mode-psk"><span>M value</span><input id="M" type="number" min="2" step="1"></label>
+              <label class="mode-field mode-mfsk"><span>MFSK spacing</span><input id="spacing" type="number" min="1" step="1"></label>
+            </div>
+            <label class="check mode-field mode-psk"><input id="gray" type="checkbox"> <span>Gray-map PSK symbols</span></label>
+          </section>
+
+          <section class="mode-panel mode-multitone">
+            <h2>Multitone</h2>
+            <div class="grid-two">
+              <label><span>Carriers</span><input id="mtNcar" type="number" min="1" max="64" step="1"></label>
+              <label><span>Start Hz</span><input id="mtStart" type="number" min="1" step="1"></label>
+              <label><span>Spacing Hz</span><input id="mtSpacing" type="number" min="1" step="1"></label>
+              <label><span>FSK excursion</span><input id="mtExc" type="number" min="1" step="1"></label>
+              <label><span>PSK M</span><input id="mtPskM" type="number" min="2" step="2"></label>
+              <label><span>PSK share</span><input id="mtPskShare" type="number" min="0" max="1" step="0.05"></label>
+            </div>
+            <label>
+              <span>Carrier mode</span>
+              <select id="mtMod">
+                <option value="mixed">Mixed</option>
+                <option value="fsk">All FSK</option>
+                <option value="psk">All PSK</option>
+              </select>
+            </label>
+          </section>
+
+          <section>
+            <h2>Impairments</h2>
+            <label class="check"><input id="impair" type="checkbox"> <span>Enable impairments</span></label>
+            <label class="range-field">
+              <span>Interference <output id="interferenceValue">35%</output></span>
+              <input id="interferencePercent" type="range" min="0" max="100" step="5">
+            </label>
+            <label>
+              <span>Number of interferers</span>
+              <input id="interferers" type="number" min="0" max="8" step="1">
+            </label>
+          </section>
+
+          <section>
+            <h2>Edges</h2>
+            <div class="grid-two">
+              <label><span>Fade ms</span><input id="fadeMs" type="number" min="0" max="1000" step="1"></label>
+              <label><span>Pre silence</span><input id="pre" type="number" min="0" max="10" step="0.01"></label>
+              <label><span>Post silence</span><input id="post" type="number" min="0" max="10" step="0.01"></label>
+            </div>
+          </section>
+
+          <div class="button-row">
+            <button id="generateButton" class="primary" type="submit">Generate capture</button>
+            <button id="refreshButton" class="secondary" type="button">Refresh displays</button>
+          </div>
+        </form>
+      </aside>
+
+      <section class="workspace">
+        <section class="summary">
+          <div><span>Mode</span><strong id="modeLabel">-</strong></div>
+          <div><span>Samples</span><strong id="samplesLabel">-</strong></div>
+          <div><span>Duration</span><strong id="durationLabel">-</strong></div>
+          <div><span>RMS</span><strong id="rmsLabel">-</strong></div>
+          <div class="downloads">
+            <a id="wavDownload" class="download disabled" href="#">WAV</a>
+            <a id="rawDownload" class="download disabled" href="#">.16t</a>
+            <a id="csvDownload" class="download disabled" href="#">CSV</a>
+          </div>
+        </section>
+        <div class="wsg-actions"><a id="createTaskLink" class="download disabled" href="#">Create Task from this capture</a>{% if user.is_administrator %}<a class="download" href="{% url 'wsg:mappings' %}">Reference mapping options</a>{% endif %}</div>
+        <details class="wsg-captures"><summary>Recent captures</summary>{% for capture in captures %}<div><a href="{% url 'wsg:artifact_download' capture.pk 'wav' %}">{{ capture }} · WAV</a> · <a href="{% url 'wsg:review_capture' capture.pk %}">Create Task</a></div>{% empty %}<p>No captures generated yet.</p>{% endfor %}</details>
+        <section class="plots">
+          <article class="plot-card wide">
+            <div class="plot-header">
+              <h2>Time Domain</h2>
+              <span>passband amplitude</span>
+            </div>
+            <canvas id="timeCanvas" width="1000" height="320"></canvas>
+          </article>
+          <article class="plot-card wide">
+            <div class="plot-header">
+              <h2>Spectrum</h2>
+              <span>normalized dB</span>
+            </div>
+            <canvas id="spectrumCanvas" width="1000" height="320"></canvas>
+          </article>
+        </section>
+      </section>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+</div>{% endblock %}
+{% block scripts %}<link rel="stylesheet" href="{% static 'wsg/styles.css' %}"><script src="{% static 'wsg/app.js' %}" defer></script>{% endblock %}

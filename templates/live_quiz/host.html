@@ -1,0 +1,188 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DeepdaleLIVE</title>
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <link rel="stylesheet" href="{% static 'live_quiz/styles.css' %}">
+  </head>
+  <body data-api-base="{% url 'live_quiz:api_root' %}" data-trainee-url="{% url 'live_quiz:trainee' %}">
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <h1 class="live-wordmark">Deepdale<span>LIVE</span></h1>
+          <span class="live-mode">Instructor</span>
+        </div>
+        <nav class="live-navigation" aria-label="Deepdale navigation">
+          <a href="{% url 'home' %}">Back to Deepdale</a>
+        </nav>
+      </header>
+
+      <main class="main-grid">
+        <section id="hostView" class="view active" aria-label="Host controls">
+          <div class="host-grid">
+            <section class="panel editor-panel">
+              <div class="panel-heading">
+                <div>
+                  <span class="eyebrow">Quiz</span>
+                  <h2>Session Builder</h2>
+                </div>
+                <button id="loadSampleButton" class="icon-button" type="button" title="Load starter quiz">R</button>
+              </div>
+
+              <form id="quizForm">
+                <section class="question-bank">
+                  <div class="bank-header">
+                    <div>
+                      <span class="eyebrow">Question Bank</span>
+                      <h3>Saved Lessons</h3>
+                    </div>
+                    <button id="refreshBankButton" class="icon-button" type="button" title="Refresh saved lessons">R</button>
+                  </div>
+
+                  <div class="bank-fields">
+                    <label>
+                      <span>Module</span>
+                      <select id="moduleSelect">
+                        <option value="SCC MOD1">SCC MOD1</option>
+                        <option value="SCC MOD2">SCC MOD2</option>
+                        <option value="SCC MOD3">SCC MOD3</option>
+                        <option value="SCC MOD4">SCC MOD4</option>
+                        <option value="SCC MOD5">SCC MOD5</option>
+                        <option value="ALS">ALS</option>
+                        <option value="SAPC">SAPC</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span>Lesson title</span>
+                      <input id="lessonTitle" maxlength="120" autocomplete="off" placeholder="e.g. Norman Conquest">
+                    </label>
+                  </div>
+
+                  <label>
+                    <span>Saved lesson</span>
+                    <select id="savedLessonSelect">
+                      <option value="">No saved lessons yet</option>
+                    </select>
+                  </label>
+
+                  <div class="bank-actions">
+                    <button id="loadLessonButton" class="secondary" type="button">Load Lesson</button>
+                    <button id="saveLessonButton" class="secondary" type="button">Save To Bank</button>
+                    <button id="deleteLessonButton" class="danger" type="button">Delete Lesson</button>
+                  </div>
+                </section>
+
+                <label>
+                  <span>Title</span>
+                  <input id="quizTitle" maxlength="120" autocomplete="off">
+                </label>
+
+                <div id="questionList" class="question-list"></div>
+
+                <div class="form-actions">
+                  <button id="addQuestionButton" class="secondary" type="button">Add Question</button>
+                  <button id="createSessionButton" class="primary" type="submit">Create Session</button>
+                </div>
+              </form>
+            </section>
+
+            <section class="panel host-panel">
+              <div class="panel-heading">
+                <div>
+                  <span class="eyebrow">Live</span>
+                  <h2>Control Room</h2>
+                </div>
+                <div id="hostPhaseBadge" class="phase-badge">No session</div>
+              </div>
+
+              <div class="session-code">
+                <span>PIN</span>
+                <strong id="sessionPin">------</strong>
+                <button id="copyJoinButton" class="secondary compact" type="button" disabled>Copy Link</button>
+              </div>
+              <label id="manualJoinLink" hidden>
+                <span>Join link</span>
+                <input id="joinLinkUrl" readonly>
+              </label>
+
+              <div class="control-row">
+                <button id="startButton" class="primary" type="button" disabled>Start</button>
+                <button id="revealButton" class="secondary" type="button" disabled>Reveal</button>
+                <button id="nextButton" class="secondary" type="button" disabled>Next</button>
+                <button id="finishButton" class="danger" type="button" disabled>Finish</button>
+              </div>
+
+              <div class="status-grid">
+                <div>
+                  <span class="metric-label">Players</span>
+                  <strong id="playerCount">0</strong>
+                </div>
+                <div>
+                  <span class="metric-label">Question</span>
+                  <strong id="questionProgress">-</strong>
+                </div>
+                <div>
+                  <span class="metric-label">Timer</span>
+                  <strong id="timerValue">-</strong>
+                </div>
+              </div>
+
+              <section class="live-question">
+                <div class="panel-heading small">
+                  <div>
+                    <span class="eyebrow">Prompt</span>
+                    <h3 id="hostQuestionText">Create a session to begin.</h3>
+                  </div>
+                </div>
+                <div id="hostAnswerChart" class="answer-chart"></div>
+              </section>
+
+              <div class="tables-grid">
+                <section>
+                  <div class="mini-heading">Players</div>
+                  <div id="playerList" class="list empty">No players yet</div>
+                </section>
+                <section>
+                  <div class="mini-heading">Leaderboard</div>
+                  <div id="leaderboardList" class="list empty">No scores yet</div>
+                </section>
+              </div>
+            </section>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <template id="questionTemplate">
+      <article class="question-editor">
+        <div class="question-toolbar">
+          <strong class="question-number">Question</strong>
+          <button class="icon-button remove-question" type="button" title="Remove question">X</button>
+        </div>
+        <label>
+          <span>Prompt</span>
+          <textarea class="question-text" rows="2" maxlength="260"></textarea>
+        </label>
+        <div class="settings-row">
+          <label>
+            <span>Seconds</span>
+            <input class="question-time" type="number" min="5" max="120" step="5">
+          </label>
+          <label>
+            <span>Points</span>
+            <input class="question-points" type="number" min="100" max="2000" step="100">
+          </label>
+        </div>
+        <div class="answers-editor"></div>
+      </article>
+    </template>
+
+    <script src="{% static 'live_quiz/app.js' %}" defer></script>
+  </body>
+</html>

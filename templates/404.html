@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="empty-state">
+        <h1>Record unavailable</h1>
+        <p>This record does not exist or is outside your authorised workspace.</p>
+        <a class="btn btn-primary" href="{% url 'home' %}">Return to workspace</a>
+    </div>
+{% endblock %}

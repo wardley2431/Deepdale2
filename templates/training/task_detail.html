@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">{{ task.course }} · TASK {{ task.pk }}</div>
+            <h1>{{ task.name }}</h1>
+            <div class="d-flex gap-2"><span class="badge-soft {% if task.exam_mode %}amber{% endif %}">{% if task.exam_mode %}Exam Mode{% else %}Training{% endif %}</span>{% if task.assessment_group %}<a class="badge-soft" href="{% url 'group_detail' task.assessment_group.pk %}">{{ task.assessment_group }}</a>{% endif %}</div>
+        </div>
+        <div class="d-flex gap-2">{% if user.is_instructor %}<a class="btn btn-outline-secondary" href="{% url 'task_edit' task.pk %}">Edit Task</a><a class="btn btn-outline-danger" href="{% url 'delete' 'task' task.pk %}">Delete</a>{% else %}{% if log.state == 'submitted' %}<a class="btn btn-primary" href="{% url 'log_detail' log.pk %}">View submitted Log</a>{% else %}<a class="btn btn-primary" href="{% url 'log_edit' task.pk %}">{% if log %}Continue Draft{% else %}Start Log{% endif %}</a>{% endif %}{% endif %}</div>
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h5">Instructions</h2>
+                    <div class="instruction-text">{{ task.description|linebreaks }}</div>
+                    <hr>
+                    {% if has_capture %}<div class="mb-3"><h2 class="h5">Training capture</h2><p>Download the training material for this Task.</p><a class="btn btn-outline-primary" href="{% url 'wsg:task_download' task.pk 'wav' %}">Download WAV</a> <a class="btn btn-outline-primary" href="{% url 'wsg:task_download' task.pk 'raw16' %}">Download .16t</a></div><hr>{% endif %}
+                    <h2 class="h5">Measurements to record</h2>
+                    <div class="measurement-chips">
+                        {% for selection in task.selected_fields.all %}
+                            <span>{{ selection.field.name }}
+                            {% if selection.field.unit %}
+                                <small>{{ selection.field.unit }}</small>
+                            {% endif %}
+                            </span>
+                        {% empty %}
+                            <p class="text-muted">This Task assesses screenshot evidence only.</p>
+                        {% endfor %}
+                    </div>
+                    {% if task.evidence_requirements.exists %}
+                        <hr>
+                        <h2 class="h5">Required screenshot evidence</h2>
+                        <ol>
+                            {% for requirement in task.evidence_requirements.all %}
+                                <li class="mb-2">{{ requirement.label }}</li>
+                            {% endfor %}
+                        </ol>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h5">Task details</h2>
+                    <dl class="detail-list"><dt>Course</dt><dd>{{ task.course }}</dd><dt>Mode</dt><dd>
+                    {% if task.exam_mode %}
+                        Exam — feedback released by Instructor
+                    {% else %}
+                        Training — immediate automatic feedback
+                    {% endif %}
+                    </dd><dt>Status</dt><dd>{{ task.active|yesno:'Active,Inactive' }}</dd>
+                    {% if user.is_instructor %}
+                        <dt>Signal File</dt><dd><a href="{% url 'signal_detail' task.signal_file.pk %}">{{ task.signal_file }}</a></dd><dt>Creator</dt><dd>{{ task.creator.get_full_name|default:task.creator.username }}</dd><dt>Time scoring</dt><dd>{{ task.get_time_mode_display }}
+                        {% if task.reference_time %}
+                            <br>{{ task.reference_time|date:'d M Y H:i' }}Z
+                        {% endif %}
+                        {% if task.lookback_minutes %}
+                            <br>{{ task.lookback_minutes }} minute look-back
+                        {% endif %}
+                        </dd>
+                    {% endif %}
+                    </dl>
+                    {% if user.is_instructor and task.exam_mode and not task.assessment_group %}
+                        <a class="btn btn-primary w-100" href="{% url 'task_release' task.pk %}">Release Exam Results</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

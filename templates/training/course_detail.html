@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">COURSE {{ course.pk }}</div>
+            <h1>{{ course.name }}</h1>
+            <p>{{ course.description }}</p>
+        </div>
+        {% if user.is_administrator %}
+            <div class="d-flex gap-2"><a href="{% url 'course_edit' course.pk %}" class="btn btn-outline-secondary">Edit Course</a><a href="{% url 'delete' 'course' course.pk %}" class="btn btn-outline-danger">Delete</a></div>
+        {% endif %}
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card table-card">
+                <div class="card-header">
+                    <h2>Trainees</h2>
+                    {% if user.is_administrator %}
+                        <a href="{% url 'user_create' %}">Add User →</a>
+                    {% endif %}
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Rank / name</th>
+                                <th>Username</th>
+                                {% if user.is_administrator %}
+                                    <th></th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for trainee in trainees %}
+                                <tr>
+                                    <td>{{ trainee.rank|default:'' }} {{ trainee.get_full_name }}</td>
+                                    <td>{{ trainee.username }}</td>
+                                    {% if user.is_administrator %}
+                                        <td class="text-end"><a href="{% url 'user_edit' trainee.pk %}">Edit / move</a></td>
+                                    {% endif %}
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="3" class="empty-state">No trainees currently assigned.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Tasks</h2>
+                    <a href="{% url 'task_create' %}">Create Task →</a>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for task in tasks %}
+                        <a class="list-group-item list-group-item-action" href="{% url 'task_detail' task.pk %}">{{ task.name }}</a>
+                    {% empty %}
+                        <div class="empty-state">No Tasks in this Course.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

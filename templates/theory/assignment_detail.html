@@ -1,0 +1,29 @@
+{% extends 'theory/base.html' %}
+{% block theory_content %}
+    <div class="page-heading">
+        <div><div class="eyebrow">{{ assignment.course }} · THEORY ASSIGNMENT {{ assignment.pk }}</div><h1>{{ assignment.title }}</h1><span class="badge-soft {% if assignment.active %}green{% endif %}">{{ assignment.active|yesno:'Open,Closed' }}</span></div>
+        {% if user.is_instructor %}<a href="{% url 'theory:release' assignment.pk %}" class="btn btn-primary">Release submitted results</a>{% endif %}
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-8"><div class="card"><div class="card-body"><h2 class="h5">Instructions</h2>{{ assignment.instructions|default:'Answer each question using the instructions shown. Save your Draft before submitting.'|linebreaks }}<p class="text-muted">{{ assignment.questions.count }} questions · One final submission · Automatically marked</p><p class="small mb-0">Single-choice and true/false questions require one correct selection. Select-all requires exactly the correct set. Unanswered or incorrect questions receive zero marks. There is no partial credit or negative marking.</p></div></div></div>
+        <div class="col-lg-4"><div class="card"><div class="card-body">
+            {% if user.is_instructor %}
+                <h2 class="h5">Frozen assignment version</h2><p class="small text-muted">Published {{ assignment.created_at|date:'d M Y H:i' }}Z. Pass threshold {{ assignment.pass_percentage|floatformat:2 }}%. Bank and Test edits do not alter this version.</p>
+                <form method="post" action="{% url 'theory:assignment_active' assignment.pk %}">{% csrf_token %}<input type="hidden" name="active" value="{{ assignment.active|yesno:'0,1' }}"><button class="btn btn-outline-secondary">{% if assignment.active %}Close to Drafts / submissions{% else %}Reopen assignment availability{% endif %}</button></form>
+            {% elif attempt %}
+                <h2 class="h5">Your work</h2><p>{{ attempt.get_state_display }}</p><a class="btn btn-primary" href="{% url 'theory:attempt_detail' attempt.pk %}">View saved Test</a>
+                {% if available and attempt.state == 'draft' %}<a class="btn btn-outline-primary mt-2" href="{% url 'theory:attempt_edit' attempt.pk %}">Continue Draft</a>{% endif %}
+            {% elif available %}
+                <h2 class="h5">Ready to begin?</h2><p class="small text-muted">Your work remains editable until final submission. Feedback is released by your Instructor.</p><form method="post" action="{% url 'theory:attempt_start' assignment.pk %}">{% csrf_token %}<button class="btn btn-primary">Start Test</button></form>
+            {% else %}<p class="mb-0">This assignment is closed.</p>{% endif %}
+        </div></div></div>
+    </div>
+    {% if user.is_instructor %}
+        <div class="card table-card mt-4">
+            <div class="card-header"><h2>Submitted results</h2><small>Draft answers remain private to trainees</small></div>
+            <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Trainee</th><th>Marks</th><th>Result</th><th>Submitted (Zulu)</th><th>Feedback</th></tr></thead><tbody>
+                {% for result in attempts %}<tr><td><a href="{% url 'theory:attempt_detail' result.pk %}">{{ result.trainee.get_full_name|default:result.trainee.username }}</a><small class="d-block text-muted">{{ result.trainee.username }}</small></td><td>{{ result.total_awarded|floatformat:3 }} / {{ result.total_available|floatformat:3 }}</td><td>{{ result.percentage|floatformat:2 }}% · {{ result.passed|yesno:'Pass,Not passed' }}</td><td>{{ result.submitted_at|date:'d M Y H:i' }}Z</td><td>{{ result.feedback_released|yesno:'Released,Awaiting release' }}</td></tr>{% empty %}<tr><td class="empty-state" colspan="5">No submitted results yet.</td></tr>{% endfor %}
+            </tbody></table></div>
+        </div>
+    {% endif %}
+{% endblock %}

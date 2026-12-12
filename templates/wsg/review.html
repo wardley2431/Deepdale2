@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">WSG2 → TRAINING TASK</div><h1>Review reference measurements</h1><p>{{ capture }} · {{ mapping.modulation }}</p></div></div>
+<div class="alert alert-info">Confirm the automatically mapped measurements and their units. Add other known references or leave intentionally irrelevant fields blank. The next page lets you choose the Course, assessed fields and screenshot requirements.</div>
+<form method="post" class="card"><div class="card-body">{% csrf_token %}{% include 'includes/form_fields.html' %}<button class="btn btn-primary">Save Signal File and create Task</button><a class="btn btn-outline-secondary" href="{% url 'wsg:home' %}">Cancel</a></div></form>
+{% endblock %}

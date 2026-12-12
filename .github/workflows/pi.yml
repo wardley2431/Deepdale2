@@ -1,0 +1,44 @@
+name: ARM64 Docker tests
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check setup and create isolated configuration
+        run: |
+          set -eu
+          sh -n pi-setup.sh
+          sh -n entrypoint.sh
+          umask 077
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)"
+            echo "DJANGO_SECRET_KEY=$(openssl rand -hex 64)"
+            echo DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,testserver
+            echo DEEPDALE_BIND_ADDRESS=127.0.0.1
+          } > .env
+          docker compose config --quiet
+      - name: Build and start on ARM64
+        run: |
+          docker compose build
+          docker compose up -d --wait --wait-timeout 240
+          curl --fail http://127.0.0.1:8000/health/
+          curl --fail --silent http://127.0.0.1:8000/accounts/login/ > /dev/null
+      - name: Run checks and test with PostgreSQL
+        run: |
+          docker compose exec -T web python manage.py check
+          docker compose exec -T web python manage.py makemigrations --check --dry-run
+          docker compose exec -T web python manage.py test tests --noinput
+      - name: Show service diagnostics
+        if: failure()
+        run: docker compose logs --tail 100 db web

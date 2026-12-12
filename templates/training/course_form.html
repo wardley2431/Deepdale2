@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">ADMINISTRATION</div>
+            <h1>Create Course and trainees</h1>
+            <p>Create the Course and all accounts together, then download a printable credential page for each trainee.</p>
+        </div>
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        <div class="card mb-4 form-card">
+            <div class="card-header">
+                <h2>Course details</h2>
+            </div>
+            <div class="card-body">{% include 'includes/form_fields.html' %}</div>
+        </div>
+        <div class="card table-card">
+            <div class="card-header">
+                <h2>Trainee accounts</h2>
+                <button class="btn btn-sm btn-outline-primary" type="button" data-add-trainee>Add trainee row</button>
+            </div>
+            <div class="card-body py-3">
+                <p class="small text-muted mb-0">Each username must be unique. Leave unused rows empty. Credentials are generated once and must be printed from the downloaded PDF.</p>
+                {{ formset.management_form }}{{ formset.non_form_errors }}
+            </div>
+            <div class="table-responsive">
+                <table class="table trainee-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>First name</th>
+                            <th>Last name</th>
+                            <th>Username</th>
+                            <th>Remove</th>
+                        </tr>
+                    </thead>
+                    <tbody data-trainee-rows>
+                        {% for row in formset %}
+                            <tr>
+                                {% for field in row %}
+                                    <td>{% if field.name == 'DELETE' %}<label class="small">{{ field }} Remove</label>{% else %}{{ field }}{% endif %}{{ field.errors }}</td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <template id="trainee-empty-row">
+            <tr>
+                {% for field in formset.empty_form %}
+                    <td>{% if field.name == 'DELETE' %}<label class="small">{{ field }} Remove</label>{% else %}{{ field }}{% endif %}</td>
+                {% endfor %}
+            </tr>
+        </template>
+        <div class="form-actions mt-4">
+            <button type="submit" class="btn btn-primary">Create Course and download credentials</button>
+            <a href="{% url 'course_list' %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+{% endblock %}

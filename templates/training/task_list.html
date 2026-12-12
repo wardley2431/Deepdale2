@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">TRAINING</div>
+            <h1>{% if user.is_instructor %}Tasks{% else %}My Tasks{% endif %}</h1>
+            <p>{% if user.is_instructor %}Reusable Signal Files, focused measurements and clear assessment instructions.{% else %}Active training tasks for {{ user.current_course|default:'your current Course' }}.{% endif %}</p>
+        </div>
+        {% if user.is_instructor %}
+            <a class="btn btn-primary" href="{% url 'task_create' %}">Create Task</a>
+        {% endif %}
+    </div>
+    <form class="filter-bar" method="get">
+        <input class="form-control" name="q" value="{{ request.GET.q }}" placeholder="Search Tasks" aria-label="Search Tasks">
+        {% if user.is_instructor %}
+            <select class="form-select" name="course" aria-label="Course">
+                <option value="">All Courses</option>
+                {% for course in courses %}
+                    <option value="{{ course.pk }}" {% if request.GET.course == course.pk|stringformat:'s' %}selected{% endif %}>{{ course.name }}</option>
+                {% endfor %}
+            </select>
+        {% endif %}
+        <button class="btn btn-outline-primary">Filter</button>
+    </form>
+    <div class="card table-card">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Task</th>
+                        <th>Course</th>
+                        <th>Assessment</th>
+                        {% if user.is_instructor %}
+                            <th>Signal File</th>
+                            <th>Status</th>
+                        {% endif %}
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in page_obj %}
+                        <tr>
+                            <td><a class="row-title" href="{% url 'task_detail' task.pk %}">{{ task.name }}</a><small class="d-block text-muted">{{ task.description|truncatechars:85 }}</small></td>
+                            <td>{{ task.course }}</td>
+                            <td>{% if task.exam_mode %}<span class="badge-soft amber">Exam Mode</span>{% else %}<span class="badge-soft">Training</span>{% endif %}{% if task.assessment_group %}<small class="d-block mt-1">{{ task.assessment_group }}</small>{% endif %}</td>
+                            {% if user.is_instructor %}
+                                <td>{{ task.signal_file.name }}</td>
+                                <td>{% if task.active %}<span class="badge-soft green">Active</span>{% else %}<span class="badge-soft">Inactive</span>{% endif %}</td>
+                            {% endif %}
+                            <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'task_detail' task.pk %}">Open</a></td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" class="empty-state">No Tasks found.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% include 'includes/pagination.html' %}
+{% endblock %}

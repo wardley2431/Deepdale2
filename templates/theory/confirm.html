@@ -1,0 +1,8 @@
+{% extends 'theory/base.html' %}
+{% block theory_content %}
+    <div class="page-heading"><div><div class="eyebrow">CONFIRM ACTION</div><h1>{{ title }}</h1></div></div>
+    <div class="card form-card"><div class="card-body">
+        <p>{{ description }}</p>
+        <form method="post">{% csrf_token %}<div class="form-actions"><button class="btn btn-primary">{{ button }}</button>{% if cancel_attempt %}<a class="btn btn-outline-secondary" href="{% url 'theory:attempt_detail' cancel_attempt.pk %}">Cancel</a>{% else %}<a class="btn btn-outline-secondary" href="{% url 'theory:assignment_detail' cancel_assignment.pk %}">Cancel</a>{% endif %}</div></form>
+    </div></div>
+{% endblock %}

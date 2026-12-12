@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">ADMINISTRATION</div>
+            <h1>Users</h1>
+            <p>Controlled accounts, Course alignment and printable password resets.</p>
+        </div>
+        <a href="{% url 'user_create' %}" class="btn btn-primary">Create User</a>
+    </div>
+    <form method="get" class="filter-bar">
+        <input class="form-control" name="q" value="{{ request.GET.q }}" placeholder="Search username or name" aria-label="Search Users">
+        <button class="btn btn-outline-primary">Search</button>
+    </form>
+    <div class="card table-card">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Role</th>
+                        <th>Current Course</th>
+                        <th>Account</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in page_obj %}
+                        <tr>
+                            <td><strong>{{ entry.rank|default:'' }} {{ entry.get_full_name|default:entry.username }}</strong><small class="d-block text-muted">{{ entry.username }}</small></td>
+                            <td><span class="badge-soft">{{ entry.role }}</span></td>
+                            <td>{{ entry.current_course|default:'Unassigned' }}</td>
+                            <td>{{ entry.is_active|yesno:'Active,Inactive' }}{% if entry.must_change_password %}<small class="d-block text-muted">Password change required</small>{% endif %}</td>
+                            <td>
+                                <div class="d-flex gap-3 flex-wrap"><a href="{% url 'user_edit' entry.pk %}">Edit / move</a><a href="{% url 'user_reset' entry.pk %}">Reset Password</a><a class="text-danger" href="{% url 'delete' 'user' entry.pk %}">Delete</a></div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="empty-state">No Users found.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% include 'includes/pagination.html' %}
+{% endblock %}

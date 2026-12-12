@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">REFERENCE LIBRARY</div>
+            <h1>{{ title }}</h1>
+            <p>Leave a reference blank when the measurement is intentionally irrelevant.</p>
+        </div>
+    </div>
+    <form method="post" class="row g-4">
+        {% csrf_token %}
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-body">
+                    {{ form.non_field_errors }}
+                    {% for field in form %}
+                        {% if field.name == 'name' or field.name == 'description' or field.name == 'modulation' %}
+                            <div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>
+                        {% endif %}
+                    {% endfor %}
+                    <button type="button" class="btn btn-outline-primary" data-load-selection="modulation" data-source="id_modulation">Load measurement fields</button>
+                    <p class="form-text">Choose modulation before entering reference values. Loading refreshes unsaved entries.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Correct / reference measurements</h2>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        {% for field in form.measurements %}
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}
+                                {% if field.help_text %}
+                                    <div class="form-text">{{ field.help_text }}</div>
+                                {% endif %}
+                            </div>
+                        {% empty %}
+                            <div class="empty-state">Choose modulation and load measurement fields.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 form-actions">
+            <button type="submit" class="btn btn-primary">Save Signal File</button>
+            <a href="{% url 'signal_list' %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'theory/base.html' %}
+{% block theory_content %}
+    <div class="page-heading"><div><div class="eyebrow">THEORY ASSESSMENT RECORDS</div><h1>{% if user.is_instructor %}Submitted results{% else %}My saved Tests{% endif %}</h1><p>{% if user.is_instructor %}Automatically marked submissions across all Courses.{% else %}Your Drafts and submissions, including previous Courses.{% endif %}</p></div></div>
+    <div class="card table-card"><div class="table-responsive"><table class="table align-middle">
+        <thead><tr><th>Test</th>{% if user.is_instructor %}<th>Trainee</th>{% endif %}<th>Course</th><th>Status</th><th>Result</th><th></th></tr></thead>
+        <tbody>
+            {% for attempt in page_obj %}<tr><td>{{ attempt.assignment.title }}</td>{% if user.is_instructor %}<td>{{ attempt.trainee.get_full_name|default:attempt.trainee.username }}</td>{% endif %}<td>{{ attempt.assignment.course }}</td><td>{{ attempt.get_state_display }}</td><td>{% if attempt.state == 'draft' %}—{% elif user.is_instructor or attempt.feedback_released %}{{ attempt.percentage|floatformat:2 }}% · {{ attempt.passed|yesno:'Pass,Not passed' }}{% else %}Awaiting release{% endif %}</td><td><a class="btn btn-sm btn-outline-primary" href="{% url 'theory:attempt_detail' attempt.pk %}">Open</a></td></tr>{% empty %}<tr><td colspan="6" class="empty-state">No saved theory Tests yet.</td></tr>{% endfor %}
+        </tbody>
+    </table></div></div>
+    {% include 'includes/pagination.html' %}
+{% endblock %}

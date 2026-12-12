@@ -1,0 +1,36 @@
+{% extends 'theory/base.html' %}
+{% block theory_content %}
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">AUTOMATIC THEORY ASSESSMENT</div>
+            <h1>Theory Tests</h1>
+            <p>{% if user.is_instructor %}Build reusable Tests and publish a frozen version to a Course. Release feedback when the assessment is ready.{% else %}Your current Course assignments. Save your work as a Draft before making your final submission.{% endif %}</p>
+        </div>
+        {% if user.is_instructor %}<a class="btn btn-primary" href="{% url 'theory:assignment_create' %}">Assign Test</a>{% endif %}
+    </div>
+    <form method="get" class="filter-bar">
+        <input class="form-control" name="q" value="{{ request.GET.q }}" placeholder="Search assigned Tests" aria-label="Search assigned Tests">
+        <button class="btn btn-outline-primary">Search</button>
+    </form>
+    <div class="card table-card">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Assignment</th><th>Course</th><th>Questions</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    {% for assignment in page_obj %}
+                        <tr>
+                            <td><a class="row-title" href="{% url 'theory:assignment_detail' assignment.pk %}">{{ assignment.title }}</a><small class="d-block text-muted">Assigned {{ assignment.created_at|date:'d M Y H:i' }}Z</small></td>
+                            <td>{{ assignment.course }}</td>
+                            <td>{{ assignment.questions.count }}</td>
+                            <td><span class="badge-soft {% if assignment.active %}green{% endif %}">{{ assignment.active|yesno:'Open,Closed' }}</span></td>
+                            <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'theory:assignment_detail' assignment.pk %}">Open</a></td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="5" class="empty-state">No theory assignments available.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% include 'includes/pagination.html' %}
+{% endblock %}

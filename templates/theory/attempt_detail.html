@@ -1,0 +1,20 @@
+{% extends 'theory/base.html' %}
+{% block theory_content %}
+    <div class="page-heading">
+        <div><div class="eyebrow">{{ attempt.assignment.course }} · THEORY ATTEMPT {{ attempt.pk }}</div><h1>{{ attempt.assignment.title }}</h1><p>{{ attempt.trainee.get_full_name|default:attempt.trainee.username }} · {{ attempt.get_state_display }}{% if attempt.submitted_at %} · {{ attempt.submitted_at|date:'d M Y H:i' }}Z{% endif %}</p></div>
+        {% if editable %}<div class="d-flex gap-2"><a class="btn btn-outline-primary" href="{% url 'theory:attempt_edit' attempt.pk %}">Edit Draft</a><a class="btn btn-primary" href="{% url 'theory:attempt_submit' attempt.pk %}">Submit Test</a></div>{% endif %}
+    </div>
+    {% if show_feedback %}
+        <div class="result-panel"><div><div class="eyebrow">AUTOMATIC THEORY RESULT</div><strong class="result-score">{{ attempt.percentage|floatformat:2 }}<span>%</span></strong><p class="mb-0">{{ attempt.passed|yesno:'Pass,Not passed' }} · pass threshold {{ attempt.pass_percentage|floatformat:2 }}%</p></div><div class="result-breakdown"><span>Total marks<strong>{{ attempt.total_awarded|floatformat:3 }} / {{ attempt.total_available|floatformat:3 }}</strong></span><span>Feedback<strong>{% if attempt.feedback_released %}Released{% else %}Instructor view · unreleased{% endif %}</strong></span></div></div>
+    {% elif attempt.state == 'submitted' %}<div class="alert alert-info"><strong>Submitted — awaiting result release.</strong> Your saved answers are locked. Your Instructor will release your score and answer feedback.</div>
+    {% else %}<div class="alert alert-info">Draft — review your saved answers. {% if not editable %}This assignment belongs to a previous or inactive Course, or has been closed. Your saved Draft cannot be edited or submitted.{% endif %}</div>{% endif %}
+    {% for row in rows %}
+        <div class="card mt-4"><div class="card-body">
+            <h2 class="h6">{{ row.position }}. {{ row.prompt }}</h2>
+            <p class="mt-3 mb-0"><strong>Your saved answer:</strong> {{ row.submitted }}</p>
+            {% if show_feedback %}
+                <div class="feedback-comment mt-3"><p><strong>Correct answer:</strong> {{ row.expected }}</p><p><strong>Marks:</strong> {{ row.awarded|floatformat:3 }} / {{ row.marks|floatformat:3 }} · {{ row.correct|yesno:'Correct,Incorrect / unanswered' }}</p>{% if row.explanation %}<p>{{ row.explanation }}</p>{% endif %}</div>
+            {% endif %}
+        </div></div>
+    {% endfor %}
+{% endblock %}

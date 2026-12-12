@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">{{ user.current_course|default:'ALL COURSES' }}</div>
+            <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
+            <p>{% if user.is_instructor %}Manage training and review submitted work.{% else %}Continue your training and review your saved Logs.{% endif %}</p>
+        </div>
+        {% if user.is_instructor %}
+            <a href="{% url 'task_create' %}" class="btn btn-primary">Create Task</a>
+        {% endif %}
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h2>{% if user.is_instructor %}Recent submissions{% else %}Current Tasks{% endif %}</h2>
+                    <a href="{% if user.is_instructor %}{% url 'log_list' %}{% else %}{% url 'task_list' %}{% endif %}">View all →</a>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% if user.is_instructor %}
+                        {% for log in recent_logs %}
+                            <a class="list-group-item list-group-item-action d-flex justify-content-between" href="{% url 'log_detail' log.pk %}">
+                            <div><strong>{{ log.task.name }}</strong><small class="d-block text-muted">{{ log.trainee.get_full_name|default:log.trainee.username }}</small></div>
+                            <span class="badge-soft">{{ log.submitted_at|date:'d M Y H:i' }}Z</span></a>
+                        {% empty %}
+                            <div class="empty-state">No submitted Logs in this Course.</div>
+                        {% endfor %}
+                    {% else %}
+                        {% for task in tasks %}
+                            <a class="list-group-item list-group-item-action" href="{% url 'task_detail' task.pk %}"><strong>{{ task.name }}</strong><small class="d-block text-muted">{{ task.course.name }}
+                            {% if task.exam_mode %}
+                                · Exam Mode
+                            {% endif %}
+                            </small></a>
+                        {% empty %}
+                            <div class="empty-state">No active Tasks in your current Course. Your Instructor will provide the next task.</div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body">
+                    <div class="eyebrow">WORKSPACE</div>
+                    <h2 class="h5 mt-2">{{ user.current_course|default:'No Course alignment' }}</h2>
+                    <p class="text-muted">{{ user.role }} · {{ user.get_full_name|default:user.username }}</p>
+                    {% if user.is_instructor %}
+                        <p><strong class="stat-number">{{ pending_count }}</strong><br>Logs awaiting screenshot review</p>
+                        <a class="btn btn-outline-primary w-100" href="{% url 'log_list' %}?review=pending">Review evidence</a><a class="d-block mt-3" href="{% url 'default_course' %}">Change default Course →</a>
+                    {% else %}
+                        <a class="btn btn-outline-primary w-100" href="{% url 'log_list' %}">Open My Logs</a>
+                        <p class="small text-muted mt-3 mb-0">Save a Draft while you work. Final submissions are locked.</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% if user.is_administrator %}
+                <div class="card mt-4">
+                    <div class="card-body">
+                        <h2 class="h5">Course administration</h2>
+                        <p class="text-muted">Create a Course and trainees together, with printable credential pages.</p>
+                        <a class="btn btn-primary" href="{% url 'course_create' %}">Create Course</a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

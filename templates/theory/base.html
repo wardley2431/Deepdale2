@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Theory · DEEPDALE 2{% endblock %}
+{% block content %}
+    <nav class="d-flex flex-wrap gap-3 mb-4 small" aria-label="Theory navigation">
+        <a href="{% url 'theory:home' %}">Theory assignments</a>
+        <a href="{% url 'theory:attempt_list' %}">{% if user.is_instructor %}Submitted results{% else %}My saved Tests{% endif %}</a>
+        {% if user.is_instructor %}
+            <a href="{% url 'theory:question_list' %}">Question bank</a>
+            <a href="{% url 'theory:test_list' %}">Test builder</a>
+            <a href="{% url 'theory:assignment_create' %}">Assign Test</a>
+        {% endif %}
+        <a href="{% url 'home' %}" class="ms-lg-auto">Back to Deepdale</a>
+    </nav>
+    {% block theory_content %}{% endblock %}
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Home · DEEPDALE 2{% endblock %}
+{% block content %}
+<section class="workspace">
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">{{ user.current_course|default:'Deepdale 2' }}</div>
+            <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
+            <p>Choose a workspace to get started.</p>
+        </div>
+    </div>
+    {% if user.is_instructor or user.is_trainee %}
+    <div class="workspace-grid">
+        <a class="workspace-item" href="{% url 'training_home' %}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="18" rx="2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8 11h8M8 15h8M8 19h4"/></svg>
+            <h2>Training</h2>
+            <p>{% if user.is_instructor %}Assign practical tasks, review logs and release assessment results.{% else %}Open tasks, record measurements and review your logs.{% endif %}</p>
+            <span>Open Training</span>
+        </a>
+        {% if user.is_instructor %}
+        <a class="workspace-item" href="{% url 'wsg:home' %}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h3l3-9 4 18 4-15 3 6h3"/></svg>
+            <h2>WSG2</h2>
+            <p>Generate a training signal, inspect its spectrum and use the settings to create a task.</p>
+            <span>Open signal generator</span>
+        </a>
+        {% endif %}
+        <a class="workspace-item" href="{% url 'live_quiz:launch' %}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4 0a6 6 0 0 0 0-8.4M5 5a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14"/></svg>
+            <h2>Deepdale Live</h2>
+            <p>{% if user.is_instructor %}Host a classroom quiz using a new or saved question set.{% else %}Join a classroom quiz with the six-digit PIN from your instructor.{% endif %}</p>
+            <span>Open Deepdale Live</span>
+        </a>
+        <a class="workspace-item" href="{% url 'theory:home' %}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14M5 9l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1"/></svg>
+            <h2>Theory tests</h2>
+            <p>{% if user.is_instructor %}Build reusable tests, assign them to courses and release automatically marked results.{% else %}Take assigned tests, resume drafts and see your released results.{% endif %}</p>
+            <span>Open theory tests</span>
+        </a>
+    </div>
+    {% else %}
+        <p>Ask your administrator to assign a role to your account.</p>
+    {% endif %}
+</section>
+{% endblock %}

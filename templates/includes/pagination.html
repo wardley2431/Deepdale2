@@ -1,0 +1,6 @@
+{% if page_obj.has_other_pages %}
+    <nav aria-label="Pages" class="d-flex justify-content-between align-items-center mt-4">
+        <small class="text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} · {{ page_obj.paginator.count }} records</small>
+        <div class="btn-group">{% if page_obj.has_previous %}<a class="btn btn-outline-secondary" href="?{% for key,value in request.GET.items %}{% if key != 'page' %}{{ key|urlencode }}={{ value|urlencode }}&{% endif %}{% endfor %}page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a class="btn btn-outline-secondary" href="?{% for key,value in request.GET.items %}{% if key != 'page' %}{{ key|urlencode }}={{ value|urlencode }}&{% endif %}{% endfor %}page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div>
+    </nav>
+{% endif %}

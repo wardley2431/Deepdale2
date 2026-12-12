@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">ACCOUNTABILITY</div>
+            <h1>{% if request.GET.settings == '1' %}Settings Audit{% else %}Audit{% endif %}</h1>
+            <p>Committed changes, retained even when operational records are deleted. All timestamps are Zulu.</p>
+        </div>
+        <a class="btn btn-outline-primary" href="{% url 'audit_list' %}{% if request.GET.settings != '1' %}?settings=1{% endif %}">
+        {% if request.GET.settings == '1' %}
+            All audit entries
+        {% else %}
+            Settings changes only
+        {% endif %}
+        </a>
+    </div>
+    <form method="get" class="filter-bar flex-wrap">
+        {% if request.GET.settings == '1' %}
+            <input type="hidden" name="settings" value="1">
+        {% endif %}
+        <input name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Actor, action or object" aria-label="Search Audit">
+        <select name="action" class="form-select" aria-label="Action">
+            <option value="">All actions</option>
+            {% for action in actions %}
+                <option {% if request.GET.action == action %}selected{% endif %}>{{ action }}</option>
+            {% endfor %}
+        </select>
+        <select name="actor" class="form-select" aria-label="Actor">
+            <option value="">All actors</option>
+            {% for actor in actors %}
+                <option value="{{ actor.pk }}" {% if request.GET.actor == actor.pk|stringformat:'s' %}selected{% endif %}>{{ actor.username }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn btn-outline-primary">Filter</button>
+    </form>
+    <div class="card table-card">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Time (Zulu)</th>
+                        <th>Actor</th>
+                        <th>Action</th>
+                        <th>Affected object</th>
+                        <th>Changes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in page_obj %}
+                        <tr>
+                            <td class="text-nowrap">{{ entry.created_at|date:'d M Y H:i' }}Z</td>
+                            <td>{{ entry.actor_name|default:'System' }}</td>
+                            <td>{{ entry.action }}{% if entry.settings_change %}<small class="badge-soft d-block mt-1">Settings</small>{% endif %}</td>
+                            <td>{{ entry.object_label }}<small class="d-block text-muted">{{ entry.object_type }} · {{ entry.object_id }}</small></td>
+                            <td>
+                                <details class="audit-diff">
+                                    <summary>Before → after</summary>
+                                    <strong>Before</strong><pre>{{ entry.before }}</pre><strong>After</strong><pre>{{ entry.after }}</pre>
+                                    {% if entry.context %}
+                                        <strong>Context</strong><pre>{{ entry.context }}</pre>
+                                    {% endif %}
+                                </details>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="empty-state">No matching audit entries.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% include 'includes/pagination.html' %}
+{% endblock %}

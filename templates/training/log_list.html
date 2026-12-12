@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">SUBMISSIONS</div>
+            <h1>{% if user.is_instructor %}Logs{% else %}My Logs{% endif %}</h1>
+            <p>{% if user.is_instructor %}Submitted work across all Courses. Your default Course is preselected.{% else %}Your Drafts and previous submissions, including Logs from earlier Courses.{% endif %}</p>
+        </div>
+    </div>
+    {% if user.is_instructor %}
+        <form class="filter-bar flex-wrap" method="get">
+            <select name="course" class="form-select" aria-label="Course">
+                <option value="">All Courses</option>
+                {% for course in courses %}
+                    <option value="{{ course.pk }}" {% if selected_course == course.pk|stringformat:'s' %}selected{% endif %}>{{ course.name }}</option>
+                {% endfor %}
+            </select>
+            <select name="task" class="form-select" aria-label="Task">
+                <option value="">All Tasks</option>
+                {% for task in tasks %}
+                    <option value="{{ task.pk }}" {% if request.GET.task == task.pk|stringformat:'s' %}selected{% endif %}>{{ task.name }}</option>
+                {% endfor %}
+            </select>
+            <select name="trainee" class="form-select" aria-label="Trainee">
+                <option value="">All trainees</option>
+                {% for trainee in trainees %}
+                    <option value="{{ trainee.pk }}" {% if request.GET.trainee == trainee.pk|stringformat:'s' %}selected{% endif %}>{{ trainee.username }} · {{ trainee.get_full_name }}</option>
+                {% endfor %}
+            </select>
+            <select name="review" class="form-select" aria-label="Review status">
+                <option value="">All review states</option>
+                <option value="pending" {% if request.GET.review == 'pending' %}selected{% endif %}>Awaiting Instructor Review</option>
+            </select>
+            <button class="btn btn-outline-primary">Filter</button>
+        </form>
+    {% endif %}
+    <div class="card table-card">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Task / Log</th>
+                        {% if user.is_instructor %}
+                            <th>Trainee</th>
+                        {% endif %}
+                        <th>Course</th>
+                        <th>Status</th>
+                        <th>Result</th>
+                        <th>Submitted (Zulu)</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in page_obj %}
+                        <tr>
+                            <td><a class="row-title" href="{% url 'log_detail' log.pk %}">{{ log.task.name }}</a><small class="d-block text-muted">Log {{ log.pk }}{% if log.exam_mode_snapshot %} · Exam Mode{% endif %}</small></td>
+                            {% if user.is_instructor %}
+                                <td>{{ log.trainee.get_full_name|default:log.trainee.username }}<small class="d-block text-muted">{{ log.trainee.username }}</small></td>
+                            {% endif %}
+                            <td>{{ log.course|default:'Deleted Course' }}</td>
+                            <td>{% if log.state == 'draft' %}<span class="badge-soft">Draft</span>{% elif user.is_instructor or log.feedback_released %}{% if log.pending_review %}<span class="badge-soft amber">Awaiting Instructor Review</span>{% else %}<span class="badge-soft green">Submitted</span>{% endif %}{% else %}<span class="badge-soft">Submitted</span>{% endif %}</td>
+                            <td>{% if log.state == 'draft' %}—{% elif user.is_instructor or log.feedback_released %}<strong>{{ log.percentage|floatformat:2 }}%</strong>{% if log.pending_review %}<small class="d-block text-muted">Provisional</small>{% endif %}{% else %}<span class="text-muted">Awaiting release</span>{% endif %}</td>
+                            <td>{% if log.submitted_at %}{{ log.submitted_at|date:'d M Y H:i' }}Z{% else %}—{% endif %}</td>
+                            <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'log_detail' log.pk %}">Open</a></td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="7" class="empty-state">No Logs found.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% include 'includes/pagination.html' %}
+{% endblock %}

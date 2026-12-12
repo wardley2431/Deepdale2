@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">{{ group.course }} · ASSESSMENT GROUP</div>
+            <h1>{{ group.name }}</h1>
+            <p>{{ group.description }}</p>
+        </div>
+        {% if user.is_instructor %}
+            <div class="d-flex gap-2 flex-wrap"><a href="{% url 'group_release' group.pk %}" class="btn btn-primary">Release group results</a><a href="{% url 'group_edit' group.pk %}" class="btn btn-outline-secondary">Edit</a><a href="{% url 'delete' 'group' group.pk %}" class="btn btn-outline-danger">Delete group</a></div>
+        {% endif %}
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2>Tasks in this assessment</h2>
+            <small>Equal percentage weighting</small>
+        </div>
+        <div class="list-group list-group-flush">
+            {% for task in tasks %}
+                <a class="list-group-item list-group-item-action d-flex justify-content-between" href="{% url 'task_detail' task.pk %}"><strong>{{ task.name }}</strong><span class="badge-soft">
+                {% if task.exam_mode %}
+                    Exam Mode
+                {% else %}
+                    Training
+                {% endif %}
+                </span></a>
+            {% empty %}
+                <div class="empty-state">No Tasks assigned. Choose this group when creating or editing a Task.</div>
+            {% endfor %}
+        </div>
+    </div>
+    {% if user.is_instructor %}
+        <div class="card table-card mt-4">
+            <div class="card-header">
+                <h2>Combined results</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Trainee</th>
+                            <th>Completion</th>
+                            <th>Group percentage</th>
+                            <th>Result</th>
+                            <th>Release</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in results %}
+                            <tr>
+                                <td>{{ entry.trainee.get_full_name|default:entry.trainee.username }}</td>
+                                <td>{{ entry.result.submitted_count }} / {{ entry.result.task_count }} Tasks{% if entry.result.pending_review %}<small class="d-block text-warning-emphasis">Awaiting Instructor Review</small>{% endif %}</td>
+                                <td>{% if entry.result.available %}{{ entry.result.percentage|floatformat:2 }}%{% elif entry.result.pending_review %}Awaiting review{% else %}Incomplete{% endif %}</td>
+                                <td>{% if entry.result.pending_review %}Provisional{% elif entry.result.complete %}{{ entry.result.passed|yesno:'Pass,Not passed' }} · threshold {{ entry.result.pass_percentage }}%{% else %}—{% endif %}</td>
+                                <td>{{ entry.result.released|yesno:'Released,Awaiting release' }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="empty-state">No trainees or submitted Logs yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        {% if own_result %}
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h2 class="h5">Your assessment result</h2>
+                    {% if not own_result.complete %}
+                        <p class="mb-0">Incomplete — submit all Tasks to receive a combined result.</p>
+                    {% elif own_result.pending_review %}
+                        <p class="mb-0">Awaiting Instructor Review — the combined result will be available after every required screenshot is reviewed.</p>
+                    {% else %}
+                        <p class="result-score">{{ own_result.percentage|floatformat:2 }}<span>%</span></p>
+                        <p class="mb-0">{{ own_result.passed|yesno:'Pass,Not passed' }} · pass threshold {{ own_result.pass_percentage }}%</p>
+                    {% endif %}
+                </div>
+            </div>
+        {% else %}
+            <div class="alert alert-info mt-4">Assessment feedback will be available after your Instructor releases the Exam results.</div>
+        {% endif %}
+    {% endif %}
+{% endblock %}

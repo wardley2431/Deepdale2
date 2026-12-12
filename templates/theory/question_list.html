@@ -1,0 +1,27 @@
+{% extends 'theory/base.html' %}
+{% block theory_content %}
+    <div class="page-heading">
+        <div><div class="eyebrow">REUSABLE CONTENT</div><h1>Question bank</h1><p>Single choice, select-all, true/false, numerical tolerance and accepted short text. Every question has an automatic answer rule.</p></div>
+        <a class="btn btn-primary" href="{% url 'theory:question_create' %}">Create question</a>
+    </div>
+    <form method="get" class="filter-bar"><input class="form-control" name="q" value="{{ request.GET.q }}" placeholder="Search question text" aria-label="Search question text"><button class="btn btn-outline-primary">Search</button></form>
+    <div class="card table-card">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Question</th><th>Type</th><th>Suggested marks</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    {% for question in page_obj %}
+                        <tr>
+                            <td><a class="row-title" href="{% url 'theory:question_edit' question.pk %}">{{ question.prompt|truncatechars:130 }}</a></td>
+                            <td>{{ question.get_kind_display }}</td>
+                            <td>{{ question.default_marks|floatformat:3 }}</td>
+                            <td>{{ question.active|yesno:'Active,Retired' }}</td>
+                            <td><a href="{% url 'theory:question_edit' question.pk %}">Edit / retire</a></td>
+                        </tr>
+                    {% empty %}<tr><td class="empty-state" colspan="5">Create a bank question before building a Test.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% include 'includes/pagination.html' %}
+{% endblock %}

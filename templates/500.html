@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="empty-state">
+        <h1>Unable to complete the request</h1>
+        <p>Please return to your workspace and try again. Contact your Administrator if this continues.</p>
+        <a class="btn btn-primary" href="{% url 'home' %}">Return to workspace</a>
+    </div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DeepdaleLIVE Trainee</title>
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <link rel="stylesheet" href="{% static 'live_quiz/styles.css' %}">
+  </head>
+  <body data-api-base="{% url 'live_quiz:api_root' %}" data-trainee-url="{% url 'live_quiz:trainee' %}">
+    <div class="app-shell trainee-shell">
+      <header class="topbar trainee-topbar">
+        <div class="brand">
+          <h1 class="live-wordmark">Deepdale<span>LIVE</span></h1>
+          <span class="live-mode">Trainee</span>
+        </div>
+        <nav class="live-navigation" aria-label="Deepdale navigation">
+          <a href="{% url 'home' %}">Back to Deepdale</a>
+        </nav>
+      </header>
+
+      <main class="main-grid">
+        <section class="trainee-page" aria-label="Trainee quiz entry">
+          <div class="learner-grid">
+            <section class="panel join-panel">
+              <div class="panel-heading">
+                <div>
+                  <span class="eyebrow">Join</span>
+                  <h2>Enter The Room</h2>
+                </div>
+              </div>
+
+              <form id="joinForm">
+                <label>
+                  <span>Session PIN</span>
+                  <input id="joinPin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000" pattern="[0-9]{6}" required>
+                </label>
+                <p class="live-identity">Joining as <strong>{{ user.get_full_name|default:user.username }}</strong></p>
+                <button id="joinButton" class="primary" type="submit">Join Session</button>
+              </form>
+            </section>
+
+            <section class="panel play-panel">
+              <div class="panel-heading">
+                <div>
+                  <span id="learnerPhase" class="eyebrow">Waiting</span>
+                  <h2 id="learnerTitle">No active session</h2>
+                </div>
+                <div id="learnerScore" class="score-pill">0 pts</div>
+              </div>
+
+              <div class="question-stage">
+                <div id="learnerTimer" class="timer-ring">--</div>
+                <h3 id="learnerQuestion">Enter the session PIN to join.</h3>
+                <div id="answerGrid" class="answer-grid"></div>
+                <div id="learnerFeedback" class="feedback"></div>
+              </div>
+
+              <section>
+                <div class="mini-heading">Top Scores</div>
+                <div id="learnerLeaderboard" class="list empty">Waiting for players</div>
+              </section>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="{% static 'live_quiz/trainee.js' %}" defer></script>
+  </body>
+</html>

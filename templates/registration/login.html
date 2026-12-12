@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}
+    Sign in · DEEPDALE 2
+{% endblock %}
+{% block content %}
+    <div class="login-layout">
+        <div class="login-intro">
+            <div class="eyebrow">TRAINING OPERATIONS</div>
+            <h1>Measure.<br>Learn.<br>Progress.</h1>
+            <p>Sign in for practical training, live classroom quizzes and theory tests.</p>
+            <span class="login-rule">DEEPDALE 2</span>
+        </div>
+        <div class="card login-card">
+            <div class="card-body p-4 p-lg-5">
+                <h2 class="h3 mb-2">Sign in</h2>
+                <p class="text-muted mb-4">Use the credentials issued by your Administrator.</p>
+                <form method="post">
+                    {% csrf_token %}
+                    {% include 'includes/form_fields.html' %}
+                    {% if next %}
+                        <input type="hidden" name="next" value="{{ next }}">
+                    {% endif %}
+                    <button class="btn btn-primary w-100 mt-2" type="submit">Sign in</button>
+                </form>
+                <p class="small text-muted mt-4 mb-0">Need access or a password reset? Contact your Course Administrator.</p>
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends 'theory/base.html' %}
+{% block theory_content %}
+    <div class="page-heading"><div><div class="eyebrow">DRAFT THEORY TEST</div><h1>{{ attempt.assignment.title }}</h1><p>Save your work, then review it before submitting. Every question is automatically marked.</p></div><span class="badge-soft">Draft · editable</span></div>
+    <div class="card mb-4"><div class="card-body">{{ attempt.assignment.instructions|linebreaks }}<p class="small text-muted mb-0">A blank answer receives zero marks. Select-all questions require exactly the correct set of answers. Feedback remains concealed until Instructor release.</p></div></div>
+    <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        {% for question, field in form.question_fields %}
+            <div class="card mb-4"><div class="card-body">
+                <fieldset><legend class="h6">{{ question.position }}. {{ field.label }}</legend>
+                    {% if question.kind == 'single' or question.kind == 'multiple' or question.kind == 'boolean' %}{{ field }}{% else %}<label for="{{ field.id_for_label }}" class="visually-hidden">Your answer to question {{ question.position }}</label>{{ field }}{% endif %}
+                    {% if field.help_text %}<p class="form-text">{{ field.help_text }}</p>{% endif %}
+                    {{ field.errors }}
+                </fieldset>
+            </div></div>
+        {% endfor %}
+        <div class="form-actions"><button class="btn btn-primary">Save Draft</button><button class="btn btn-outline-primary" name="review" value="1">Save and review</button><a href="{% url 'theory:attempt_detail' attempt.pk %}" class="btn btn-outline-secondary">View saved answers</a></div>
+    </form>
+{% endblock %}

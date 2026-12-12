@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">COURSE OPERATIONS</div>
+            <h1>Courses</h1>
+            <p>Training cohorts and their current Tasks.</p>
+        </div>
+        {% if user.is_administrator %}
+            <a href="{% url 'course_create' %}" class="btn btn-primary">Create Course and trainees</a>
+        {% endif %}
+    </div>
+    <div class="card table-card">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Course</th>
+                        <th>Dates</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for course in page_obj %}
+                        <tr>
+                            <td><a class="row-title" href="{% url 'course_detail' course.pk %}">{{ course.name }}</a><small class="d-block text-muted">{{ course.description|truncatechars:110 }}</small></td>
+                            <td>{{ course.start_date|date:'d M Y'|default:'—' }} → {{ course.end_date|date:'d M Y'|default:'—' }}</td>
+                            <td><span class="badge-soft {% if course.active %}green{% endif %}">{{ course.active|yesno:'Active,Inactive' }}</span></td>
+                            <td class="text-end"><a href="{% url 'course_detail' course.pk %}" class="btn btn-sm btn-outline-primary">Open</a></td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="4" class="empty-state">No Courses yet.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% include 'includes/pagination.html' %}
+{% endblock %}

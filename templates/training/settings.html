@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">ADMINISTRATION</div>
+            <h1>Options / Settings</h1>
+            <p>Configure the shared catalogue and scoring defaults. All committed changes are audited.</p>
+        </div>
+        <a class="btn btn-outline-primary" href="{% url 'audit_list' %}?settings=1">Settings Audit</a>
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Scoring defaults</h2>
+                    <a href="{% url 'setting_edit' 'scoring' scoring.pk %}">Edit →</a>
+                </div>
+                <div class="card-body">
+                    <dl class="detail-list"><dt>Irrelevant-field penalty</dt><dd>−{{ scoring.irrelevant_penalty }} marks per entered irrelevant field</dd><dt>Required screenshot value</dt><dd>{{ scoring.screenshot_marks }} marks each</dd><dt>Group pass percentage</dt><dd>{{ scoring.pass_percentage }}%</dd></dl>
+                    <p class="small text-muted mb-0">Changes apply to future submissions. Submitted Logs retain their scoring snapshot.</p>
+                </div>
+            </div>
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h2>Ranks</h2>
+                    <a href="{% url 'setting_create' 'rank' %}">Add →</a>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for rank in ranks %}
+                        <div class="list-group-item d-flex justify-content-between">
+                            <span>{{ rank }}
+                            {% if not rank.active %}
+                                <small class="text-muted"> · Inactive</small>
+                            {% endif %}
+                            </span>
+                            <div><a href="{% url 'setting_edit' 'rank' rank.pk %}">Edit</a> <a class="text-danger ms-2" href="{% url 'delete' 'rank' rank.pk %}">Delete</a></div>
+                        </div>
+                    {% empty %}
+                        <div class="empty-state">Add controlled ranks.</div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h2>Modulation types</h2>
+                    <a href="{% url 'setting_create' 'modulation' %}">Add →</a>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for modulation in modulations %}
+                        <div class="list-group-item d-flex justify-content-between">
+                            <span>{{ modulation }}
+                            {% if not modulation.active %}
+                                <small class="text-muted"> · Inactive</small>
+                            {% endif %}
+                            </span>
+                            <div><a href="{% url 'setting_edit' 'modulation' modulation.pk %}">Edit / fields</a> <a class="text-danger ms-2" href="{% url 'delete' 'modulation' modulation.pk %}">Delete</a></div>
+                        </div>
+                    {% empty %}
+                        <div class="empty-state">No modulation catalogue entries.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-8">
+            <div class="card table-card">
+                <div class="card-header">
+                    <h2>Measurement field catalogue</h2>
+                    <a class="btn btn-sm btn-primary" href="{% url 'setting_create' 'field' %}">Add field</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Field</th>
+                                <th>Type / unit</th>
+                                <th>Default marks</th>
+                                <th>Tolerance</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for field in fields %}
+                                <tr>
+                                    <td><strong>{{ field.name }}</strong><small class="d-block text-muted">{{ field.key }}{% if field.common %} · Common{% endif %}{% if not field.active %} · Inactive{% endif %}</small></td>
+                                    <td>{{ field.get_data_type_display }}<small class="d-block text-muted">{{ field.unit|default:'No unit' }}</small></td>
+                                    <td>{{ field.default_marks }}</td>
+                                    <td>±{{ field.tolerance }}{% if field.unit %} {{ field.unit }}{% endif %}</td>
+                                    <td><a href="{% url 'setting_edit' 'field' field.pk %}">Edit</a><a href="{% url 'delete' 'field' field.pk %}" class="text-danger ms-2">Delete</a></td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="5" class="empty-state">No measurement fields configured.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <p class="small text-muted mt-3">Common fields apply to every modulation. Manage specific field applicability under each modulation type. Choice fields have a controlled value/label list.</p>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">{{ task.course }} · DRAFT LOG {{ log.pk }}</div>
+            <h1>{{ task.name }}</h1>
+            <p>Record your measurements, attach required evidence, and save your Draft.</p>
+        </div>
+        <span class="badge-soft">Draft · editable</span>
+    </div>
+    <form method="post" enctype="multipart/form-data" class="row g-4">
+        {% csrf_token %}
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Measurements</h2>
+                    <small>All times are Zulu / UTC</small>
+                </div>
+                <div class="card-body">
+                    {{ form.non_field_errors }}
+                    <div class="row g-4">
+                        {% for field in form.measurements %}
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+                                {% if field.help_text %}
+                                    <div class="form-text">{{ field.help_text }}</div>
+                                {% endif %}
+                                {{ field.errors }}
+                            </div>
+                        {% empty %}
+                            <p class="text-muted">No measurement fields are selected for this Task.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% for zone in zones %}
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h2>Screenshot {{ zone.requirement.position }}</h2>
+                        <small>Required evidence</small>
+                    </div>
+                    <div class="card-body">
+                        <p class="fw-semibold">{{ zone.requirement.label }}</p>
+                        <div class="paste-zone" tabindex="0" role="group" aria-label="Paste screenshot {{ zone.requirement.position }}" data-paste-zone="{{ zone.requirement.position }}">
+                            <div class="paste-instructions"><strong>Paste a screenshot here</strong><span>Win + Shift + S to capture, then Ctrl + V</span></div>
+                            <img class="evidence-preview" data-evidence-preview="{{ zone.requirement.position }}" alt="Screenshot preview" {% if zone.evidence.image %}src="{% url 'evidence_file' zone.evidence.pk %}"{% else %}hidden{% endif %}>
+                        </div>
+                        <label class="form-label mt-3" for="{{ zone.field.id_for_label }}">Or choose a PNG / JPEG file</label>{{ zone.field }}{{ zone.field.errors }}
+                        {% if zone.evidence.image %}
+                            <div class="form-check mt-3">{{ zone.remove }}<label class="form-check-label" for="{{ zone.remove.id_for_label }}">{{ zone.remove.label }}</label></div>
+                        {% endif %}
+                        <div class="form-text">New screenshots are uploaded when you save this Draft.</div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h5">Task instructions</h2>
+                    {{ task.description|linebreaks }}
+                    {% if task.exam_mode %}
+                        <div class="alert alert-warning small mb-0">Exam Mode: feedback is concealed until your Instructor releases it. Exam Logs cannot be reopened.</div>
+                    {% else %}
+                        <p class="small text-muted mb-0">Your submitted automatic results are shown immediately. Required screenshots await Instructor review.</p>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h2 class="h5">Ready to save?</h2>
+                    <p class="small text-muted">Save your work before submitting. You can return and edit a Draft.</p>
+                    <button type="submit" class="btn btn-primary w-100">Save Draft</button>
+                    <button type="submit" name="save_and_continue" value="1" class="btn btn-outline-primary w-100 mt-2">Save and review before submission</button>
+                    <a href="{% url 'task_detail' task.pk %}" class="d-block mt-3">Back to Task →</a>
+                </div>
+            </div>
+        </div>
+    </form>
+{% endblock %}

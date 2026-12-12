@@ -1,0 +1,26 @@
+{% extends 'theory/base.html' %}
+{% block theory_content %}
+    <div class="page-heading">
+        <div><div class="eyebrow">ASSESSMENT DESIGN</div><h1>Test builder</h1><p>Select bank questions, order them and set their marks. Bank and Test edits apply to future Course assignments.</p></div>
+        <a class="btn btn-primary" href="{% url 'theory:test_create' %}">Build Test</a>
+    </div>
+    <div class="card table-card">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Test</th><th>Questions</th><th>Pass threshold</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                    {% for test in page_obj %}
+                        <tr>
+                            <td><strong>{{ test.title }}</strong><small class="d-block text-muted">{{ test.instructions|truncatechars:100 }}</small></td>
+                            <td>{{ test.questions.count }}</td>
+                            <td>{{ test.pass_percentage|floatformat:2 }}%</td>
+                            <td>{{ test.active|yesno:'Active,Retired' }}</td>
+                            <td><div class="d-flex gap-3"><a href="{% url 'theory:test_edit' test.pk %}">Edit</a>{% if test.active %}<a href="{% url 'theory:assignment_create' %}?test={{ test.pk }}">Assign to Course</a>{% endif %}</div></td>
+                        </tr>
+                    {% empty %}<tr><td colspan="5" class="empty-state">No Tests yet. Create bank questions, then build your first Test.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% include 'includes/pagination.html' %}
+{% endblock %}

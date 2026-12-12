@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}
+    {{ title }} · DEEPDALE 2
+{% endblock %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">CONFIRM ACTION</div>
+            <h1>{{ title }}</h1>
+        </div>
+    </div>
+    <div class="card form-card {% if danger %}border-danger{% endif %}">
+        <div class="card-body p-4">
+            <h2 class="h5">{{ object }}</h2>
+            <p>{{ description }}</p>
+            {% if impacts %}
+                <ul class="impact-list">
+                    {% for impact in impacts %}
+                        <li>{{ impact }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-actions">
+                    {% if not blocked %}
+                        <button class="btn {% if danger %}btn-danger{% else %}btn-primary{% endif %}" type="submit">{{ button }}</button>
+                    {% endif %}
+                    <a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}

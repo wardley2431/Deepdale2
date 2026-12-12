@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">{{ signal.modulation }} · REFERENCE LIBRARY</div>
+            <h1>{{ signal.name }}</h1>
+            <p>{{ signal.description }}</p>
+        </div>
+        <div class="d-flex gap-2"><a class="btn btn-primary" href="{% url 'task_create' %}?signal={{ signal.pk }}">Create Task</a><a class="btn btn-outline-secondary" href="{% url 'signal_edit' signal.pk %}">Edit</a><a class="btn btn-outline-danger" href="{% url 'delete' 'signal' signal.pk %}">Delete</a></div>
+    </div>
+    <div class="card table-card">
+        <div class="card-header">
+            <h2>Reference measurements</h2>
+            <small>Blank values are intentional</small>
+        </div>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Measurement</th>
+                        <th>Reference value</th>
+                        <th>Unit</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for value in signal.values.all %}
+                        <tr>
+                            <td>{{ value.field.name }}</td>
+                            <td>{% if value.value is None or value.value == '' %}<span class="text-muted">Intentionally blank</span>{% elif value.field.data_type == 'datetime' %}{{ value.value|date:'d M Y H:i' }}Z{% else %}{{ value.value }}{% endif %}</td>
+                            <td>{{ value.field.unit|default:'—' }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="3" class="empty-state">No reference measurements.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

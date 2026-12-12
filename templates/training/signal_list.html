@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">REFERENCE LIBRARY</div>
+            <h1>Signal Files</h1>
+            <p>Correct measurements reused across Tasks and training stages.</p>
+        </div>
+        <a class="btn btn-primary" href="{% url 'signal_create' %}">Create Signal File</a>
+    </div>
+    <form class="filter-bar" method="get">
+        <input name="q" class="form-control" placeholder="Search Signal Files" value="{{ request.GET.q }}" aria-label="Search Signal Files">
+        <button class="btn btn-outline-primary">Search</button>
+    </form>
+    <div class="card table-card">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Signal File</th>
+                        <th>Modulation</th>
+                        <th>Creator</th>
+                        <th>Updated (Zulu)</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for signal in page_obj %}
+                        <tr>
+                            <td><a class="row-title" href="{% url 'signal_detail' signal.pk %}">{{ signal.name }}</a><small class="d-block text-muted">{{ signal.description|truncatechars:80 }}</small></td>
+                            <td><span class="badge-soft">{{ signal.modulation }}</span></td>
+                            <td>{{ signal.creator.get_full_name|default:signal.creator.username }}</td>
+                            <td>{{ signal.updated_at|date:'d M Y H:i' }}Z</td>
+                            <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'signal_detail' signal.pk %}">Open</a></td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="empty-state">No Signal Files yet. Create a reusable reference to start building Tasks.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% include 'includes/pagination.html' %}
+{% endblock %}

@@ -1,0 +1,76 @@
+{% load static tz %}
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}DEEPDALE 2{% endblock %}</title>
+        <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+        <link rel="stylesheet" href="{% static 'app.css' %}">
+    </head>
+    <body>
+        <a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
+        <header class="app-header">
+            <nav class="navbar navbar-expand-xl navbar-dark container-fluid px-lg-4" aria-label="Main navigation">
+                <a class="navbar-brand brand" href="{% url 'home' %}"><span class="brand-mark">D<span>2</span></span><span>DEEPDALE <strong>2</strong><small>TRAINING & ASSESSMENT</small></span></a>
+                {% if user.is_authenticated %}
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navigation" aria-controls="navigation" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+                    <div class="collapse navbar-collapse" id="navigation">
+                        <ul class="navbar-nav ms-lg-4">
+                            <li class="nav-item"><a class="nav-link" href="{% url 'home' %}">Home</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{% url 'task_list' %}">{% if user.is_instructor %}Tasks{% else %}My Tasks{% endif %}</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{% url 'log_list' %}">{% if user.is_instructor %}Logs{% else %}My Logs{% endif %}</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{% url 'group_list' %}">Assessment Groups</a></li>
+                            {% if user.is_instructor %}
+                                <li class="nav-item"><a class="nav-link" href="{% url 'signal_list' %}">Signal Files</a></li>
+                                <li class="nav-item"><a class="nav-link" href="{% url 'course_list' %}">Courses</a></li>
+                            {% endif %}
+                            {% if user.is_administrator %}
+                                <li class="nav-item"><a class="nav-link" href="{% url 'user_list' %}">Users</a></li>
+                                <li class="nav-item"><a class="nav-link" href="{% url 'settings' %}">Options</a></li>
+                                <li class="nav-item"><a class="nav-link" href="{% url 'audit_list' %}">Audit</a></li>
+                            {% endif %}
+                        </ul>
+                        <div class="dropdown ms-lg-auto">
+                            <button class="btn btn-user dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">{{ user.get_full_name|default:user.username }} <span class="role-pill">{{ user.role }}</span></button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><span class="dropdown-item-text small text-muted">{{ user.current_course|default:'No Course alignment' }}</span></li>
+                                {% if user.is_instructor %}
+                                    <li><a class="dropdown-item" href="{% url 'default_course' %}">Change default Course</a></li>
+                                {% endif %}
+                                <li><a class="dropdown-item" href="{% url 'password_change' %}">Change Password</a></li>
+                                <li>
+                                    <hr class="dropdown-divider">
+                                </li>
+                                <li>
+                                    <form method="post" action="{% url 'logout' %}">
+                                        {% csrf_token %}
+                                        <button class="dropdown-item" type="submit">Logout</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                {% endif %}
+            </nav>
+        </header>
+        <div class="context-bar">
+            <div class="container-fluid px-lg-4"><span class="context-dot"></span> TRAINING OPERATIONS <span class="float-end">ALL OPERATIONAL TIMES: ZULU / UTC</span></div>
+        </div>
+        <main id="main" class="container-fluid app-main px-lg-4">
+            {% for message in messages %}
+                <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+            {% block content %}
+            {% endblock %}
+        </main>
+        <footer class="app-footer px-lg-4"><span>DEEPDALE 2 · Training simulation</span><span>Operational assessment records</span></footer>
+        <script src="{% static 'vendor/bootstrap.bundle.min.js' %}" defer></script>
+        <script src="{% static 'app.js' %}" defer></script>
+        {% block scripts %}
+        {% endblock %}
+    </body>
+</html>
