@@ -4,7 +4,7 @@
         <div>
             <div class="eyebrow">ASSESSMENT SETUP</div>
             <h1>{{ title }}</h1>
-            <p>Select a Signal File, then choose the measurements relevant to this stage.</p>
+            <p>Choose a Signal File to select all relevant comments. Adjust the selection for this task or add the full catalogue.</p>
         </div>
     </div>
     <form method="post" class="row g-4">
@@ -24,8 +24,9 @@
                                     <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
                                 {% endif %}
                                 {% if field.name == 'signal_file' %}
-                                    <button type="button" class="btn btn-sm btn-outline-primary mt-2" data-load-selection="signal" data-source="id_signal_file">Load available fields</button>
-                                    <div class="form-text">Generated captures preselect measurements with reference values. Check the fields before saving.</div>
+                                    <button type="button" class="btn btn-sm btn-outline-primary mt-2" data-load-selection="signal" data-source="id_signal_file">Reload comments</button>
+                                    <div class="form-text" role="status">Choosing a Signal File updates the selected comments automatically.</div>
+                                    <noscript>Start from a <a href="{% url 'signal_list' %}">Signal File</a> to load comments without JavaScript.</noscript>
                                 {% endif %}
                                 {% if field.help_text %}
                                     <div class="form-text">{{ field.help_text }}</div>
@@ -40,21 +41,40 @@
         <div class="col-lg-4">
             <div class="card">
                 <div class="card-header">
-                    <h2>Measurements assessed</h2>
+                    <h2>Comments assessed</h2>
                 </div>
-                <div class="card-body">
+                <div class="card-body" data-task-comments>
                     {{ form.selected_fields.errors }}
-                    {% for title, choices in form.grouped_choices %}
-                        <fieldset class="mb-4">
-                            <legend class="h6">{{ title }}</legend>
-                            {% for choice in choices %}
-                                <label class="field-choice">{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>
-                            {% empty %}
-                                <small class="text-muted">Choose a Signal File and load its fields.</small>
-                            {% endfor %}
-                        </fieldset>
-                    {% endfor %}
-                    <p class="small text-muted mb-0">Unchecked fields are hidden and ignored. Selected fields with blank references must be left blank by the trainee. Global marks and tolerance come from Options.</p>
+                    {% if form.comment_signal %}
+                        <input type="hidden" name="loaded_signal" value="{{ form.comment_signal.pk }}">
+                        <p class="mb-2">Relevant comments for <strong>{{ form.comment_signal.modulation.name }}</strong> include all common and modulation-specific fields.</p>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-select-comments="relevant">Relevant comments</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-select-comments="all">Add all comments</button>
+                        </div>
+                        <p class="comment-summary" role="status" data-comment-summary></p>
+                        <p class="small text-muted">Trainees see only checked comments. Answers to checked comments marked “Blank” incur the penalty set in Options. Leave these answers empty to avoid a deduction.</p>
+                        {% for kind, title, rows, selected in form.grouped_choices %}
+                            {% if kind == 'extra' %}<details data-other-comments{% if selected %} open{% endif %}>
+                                <summary class="fw-semibold mb-2">{{ title }} ({{ rows|length }})</summary>
+                            {% endif %}
+                            <fieldset data-comment-group="{{ kind }}" class="comment-group">
+                                <legend class="{% if kind == 'extra' %}visually-hidden{% else %}h6{% endif %}">{{ title }}</legend>
+                                {% for choice, field, blank in rows %}
+                                    <label class="field-choice">
+                                        {{ choice.tag }}
+                                        <span>{{ choice.choice_label }}{% if field.unit %} ({{ field.unit }}){% endif %}</span>
+                                        {% if blank %}<span class="comment-blank">Blank</span>{% endif %}
+                                    </label>
+                                {% endfor %}
+                            </fieldset>
+                            {% if kind == 'extra' %}</details>{% endif %}
+                        {% empty %}
+                            <p class="text-muted">No active comments are available. Add comments in Options or require screenshot evidence.</p>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted mb-0">Select a Signal File to load its comments.</p>
+                    {% endif %}
                 </div>
             </div>
             <div class="card mt-4">
@@ -69,7 +89,7 @@
         </div>
         <div class="col-12">
             <div class="form-actions">
-                <button type="submit" class="btn btn-primary">Save Task</button>
+                <button type="submit" class="btn btn-primary" data-save-task>Save Task</button>
                 <a class="btn btn-outline-secondary" href="{% url 'task_list' %}">Cancel</a>
             </div>
         </div>

@@ -4,6 +4,7 @@ from django.db.models import Q
 from django.forms import formset_factory
 
 from accounts.models import Rank, User
+from catalogue.mod1 import DEFINITIONS, calculate_references, suggested_references
 from catalogue.models import FieldChoice, MeasurementField, ModulationField, ModulationType, ScoringSettings
 from training.models import AssessmentGroup, Course, SignalFile, Task
 
@@ -109,15 +110,57 @@ class SignalForm(StyledFormMixin, forms.ModelForm):
             existing_ids = self.instance.values.values_list('field_id', flat=True)
             definitions = MeasurementField.objects.filter(Q(pk__in=definitions.values('pk')) | Q(pk__in=existing_ids)).order_by('order', 'name')
         self.measurement_definitions = definitions
-        values = {value.field_id: value.value for value in self.instance.values.all()} if self.instance.pk else {}
+        values = {value.field_id: value.value for value in self.instance.values.select_related('field')} if self.instance.pk else {}
+        self.mode = ModulationType.objects.filter(pk=chosen).values_list('name', flat=True).first() if chosen else None
+        hints = suggested_references(self.mode) if self.mode and not self.instance.pk else {}
         for field in self.measurement_definitions:
-            self.fields[f'value_{field.pk}'] = measurement_form_field(field)
-            self.initial[f'value_{field.pk}'] = values.get(field.pk)
+            control = measurement_form_field(field)
+            self.fields[f'value_{field.pk}'] = control
+            suggestion = hints.get(field.key)
+            if field.data_type == 'choice' and suggestion not in dict(control.choices):
+                suggestion = None
+            self.initial[f'value_{field.pk}'] = values.get(field.pk, suggestion)
+            if field.key == 'etd' and field.unit == 'ms':
+                control.help_text = 'Enter milliseconds. For example, 20 ms corresponds to 50 baud.'
+            if field.key == 'modulation-rate' and self.mode in ('MSK', 'BPSK', 'QPSK', 'MTPSK'):
+                control.help_text = 'Use the modulation rate measured in AM Detect.'
         self.style_fields()
 
     @property
     def measurements(self):
         return [self[f'value_{field.pk}'] for field in self.measurement_definitions]
+
+    def fill_calculations(self):
+        """Preview calculated references. Preserve invalid, custom and nonempty inputs."""
+        from decimal import Decimal, ROUND_HALF_UP
+
+        stock = {key: (kind, unit) for key, _, kind, unit in DEFINITIONS}
+        entered, targets = {}, {}
+        for field in self.measurement_definitions:
+            if not field.active or field.data_type not in ('decimal', 'integer'):
+                continue
+            if (field.data_type, field.unit) != stock.get(field.key):
+                continue
+            name = f'value_{field.pk}'
+            raw = self.data.get(name)
+            if not raw:
+                targets[field.key] = name
+                continue
+            try:
+                entered[field.key] = self.fields[name].clean(raw)
+            except ValidationError:
+                continue
+        data = self.data.copy()
+        filled = []
+        for key, value in calculate_references(self.mode, entered).items():
+            name = targets.get(key)
+            if not name or abs(value) >= 10 ** 16:
+                continue
+            rounded = Decimal(value).quantize(Decimal('0.00000001'), rounding=ROUND_HALF_UP)
+            data[name] = format(rounded, 'f').rstrip('0').rstrip('.')
+            filled.append(self.fields[name].label)
+        self.data = data
+        return filled
 
     def clean_modulation(self):
         modulation = self.cleaned_data['modulation']
@@ -127,7 +170,7 @@ class SignalForm(StyledFormMixin, forms.ModelForm):
 
 
 class TaskForm(StyledFormMixin, forms.ModelForm):
-    selected_fields = forms.ModelMultipleChoiceField(queryset=MeasurementField.objects.none(), widget=forms.CheckboxSelectMultiple, required=False, label='Measurements assessed')
+    selected_fields = forms.ModelMultipleChoiceField(queryset=MeasurementField.objects.none(), widget=forms.CheckboxSelectMultiple, required=False, label='Comments assessed')
     screenshot_1_label = forms.CharField(max_length=200, required=False, label='Screenshot 1 instruction')
     screenshot_2_label = forms.CharField(max_length=200, required=False, label='Screenshot 2 instruction')
     assessment_fields = ['course', 'signal_file', 'selected_fields', 'exam_mode', 'assessment_group', 'time_mode', 'reference_time', 'lookback_minutes', 'screenshot_1_label', 'screenshot_2_label']
@@ -145,32 +188,69 @@ class TaskForm(StyledFormMixin, forms.ModelForm):
         self.fields['course'].queryset = Course.objects.all()
         chosen = safe_id(self.data.get('signal_file') if self.is_bound else signal_id or self.instance.signal_file_id)
         signal = SignalFile.objects.filter(pk=chosen).select_related('modulation').first() if chosen else None
-        self.modulation_name = signal.modulation.name if signal else 'Modulation'
-        self.fields['selected_fields'].queryset = applicable_fields(signal.modulation_id) if signal else MeasurementField.objects.none()
-        if self.instance.pk and chosen == self.instance.signal_file_id:
-            existing_ids = self.instance.selected_fields.values_list('field_id', flat=True)
-            self.fields['selected_fields'].queryset = MeasurementField.objects.filter(Q(pk__in=self.fields['selected_fields'].queryset.values('pk')) | Q(pk__in=existing_ids)).order_by('order', 'name')
-        if signal_id and not self.is_bound:
-            self.initial['signal_file'] = signal_id
-            if signal and not self.instance.pk and SignalFile.objects.filter(pk=signal.pk, wsg_capture__isnull=False).exists():
-                self.initial['selected_fields'] = [
-                    item.field_id for item in signal.values.select_related('field')
-                    if item.value is not None
-                ]
+        self.comment_signal = signal
+        self.relevant_ids = set(signal.available_fields().values_list('pk', flat=True)) if signal else set()
+        same_signal = self.instance.pk and chosen == self.instance.signal_file_id
+        self.saved_rules = {}
         if self.instance.pk:
-            self.initial['selected_fields'] = list(self.instance.selected_fields.values_list('field_id', flat=True))
+            rules = dict(self.instance.selected_fields.values_list('field_id', 'expect_blank'))
+            self.initial['selected_fields'] = list(rules)
+            if same_signal:
+                self.saved_rules = rules
             for requirement in self.instance.evidence_requirements.all():
                 self.initial[f'screenshot_{requirement.position}_label'] = requirement.label
+
+        if signal:
+            # Allow any active comment, plus previously selected inactive ones
+            # while editing the same Signal File. Never default a bound form.
+            self.fields['selected_fields'].queryset = MeasurementField.objects.filter(
+                Q(active=True) | Q(pk__in=self.saved_rules)
+            ).order_by('order', 'name', 'pk')
+            if not self.is_bound:
+                self.initial['signal_file'] = signal.pk
+                if not same_signal:
+                    self.initial['selected_fields'] = sorted(self.relevant_ids)
         self.style_fields()
+
+    def expects_blank(self, field_id):
+        return self.saved_rules.get(field_id, field_id not in self.relevant_ids)
 
     @property
     def grouped_choices(self):
-        definitions = list(self.fields['selected_fields'].queryset)
-        choices = list(self['selected_fields'])
-        return [('Common Fields', [choice for field, choice in zip(definitions, choices) if field.common]), (f'{self.modulation_name} Measurements', [choice for field, choice in zip(definitions, choices) if not field.common])]
+        if not self.comment_signal:
+            return []
+        reference_ids = {
+            value.field_id for value in self.comment_signal.values.select_related('field')
+            if value.value is not None
+        }
+        groups = {
+            'common': ('Common comments', []),
+            'specific': (f'{self.comment_signal.modulation.name} comments', []),
+            'extra': ('Other active comments', []),
+            'inactive': ('Previously selected inactive comments', []),
+        }
+        for choice in self['selected_fields']:
+            field = choice.data['value'].instance
+            if not field.active:
+                group = 'inactive'
+            elif field.common:
+                group = 'common'
+            elif field.pk in self.relevant_ids:
+                group = 'specific'
+            else:
+                group = 'extra'
+            blank = self.expects_blank(field.pk) or field.pk not in reference_ids
+            groups[group][1].append((choice, field, blank))
+        return [
+            (kind, title, rows, any(choice.data['selected'] for choice, _, _ in rows))
+            for kind, (title, rows) in groups.items() if rows
+        ]
 
     def clean(self):
         data = super().clean()
+        loaded = self.data.get('loaded_signal')
+        if loaded is not None and safe_id(loaded) != getattr(data.get('signal_file'), 'pk', None):
+            self.add_error('selected_fields', 'Reload the comments for the selected Signal File before saving.')
         group = data.get('assessment_group')
         if group and group.course_id != getattr(data.get('course'), 'pk', None):
             self.add_error('assessment_group', 'Assessment Group must belong to the selected Course.')
@@ -179,7 +259,7 @@ class TaskForm(StyledFormMixin, forms.ModelForm):
         if data.get('screenshot_2_label') and not data.get('screenshot_1_label'):
             self.add_error('screenshot_1_label', 'Provide Screenshot 1 instruction before Screenshot 2.')
         if not data.get('selected_fields') and not data.get('screenshot_1_label'):
-            raise ValidationError('Select at least one measurement or require screenshot evidence.')
+            raise ValidationError('Select at least one comment or require screenshot evidence.')
         if data.get('lookback_minutes') is not None and data['lookback_minutes'] <= 0:
             self.add_error('lookback_minutes', 'Look-back duration must be positive, or leave it blank for the reference minute only.')
         if self.instance.pk and self.instance.logs.filter(state='submitted').exists():
@@ -259,16 +339,25 @@ class ModulationForm(StyledFormMixin, forms.ModelForm):
 
 
 class MeasurementFieldForm(StyledFormMixin, forms.ModelForm):
+    applicable_modulations = forms.ModelMultipleChoiceField(
+        queryset=ModulationType.objects.all(), widget=forms.CheckboxSelectMultiple, required=False,
+        label='Relevant for', help_text='Select every modulation that uses this comment. Common comments apply to all modulations.',
+    )
     choices_text = forms.CharField(required=False, widget=forms.Textarea(attrs={'rows': 5}), label='Predefined choices', help_text='One choice per line: value | label. Required for choice fields.')
 
     class Meta:
         model = MeasurementField
         fields = ['key', 'name', 'data_type', 'unit', 'default_marks', 'tolerance', 'common', 'active', 'order']
-        help_texts = {'tolerance': 'Plus/minus tolerance, inclusive. For example ±5 accepts 95–105 when the reference is 100.'}
+        help_texts = {
+            'key': 'A unique identifier, for example pulse-width. Keep the key stable for existing mappings.',
+            'unit': 'Use ms for measured durations. Start and stop are UTC timestamps.',
+            'tolerance': 'Plus/minus tolerance, inclusive. For example ±5 accepts 95–105 when the reference is 100.',
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if self.instance.pk:
+            self.initial['applicable_modulations'] = list(self.instance.modulations.values_list('pk', flat=True))
             self.initial['choices_text'] = '\n'.join(f'{choice.value} | {choice.label}' for choice in FieldChoice.objects.filter(field=self.instance).order_by('order'))
         self.style_fields()
 

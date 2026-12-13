@@ -32,14 +32,21 @@ Email remains the optional inherited AbstractUser field.
 `MeasurementField` defines a stable key, label, type, optional unit, points,
 tolerance, common flag, active status and ordering. `ModulationField` associates
 one field with many modulations. `FieldChoice` provides relational choice values.
-The Training seed adds eleven fields and two modulations. WSG2 extends this catalogue. Modulation Rate is
-shared. Frequency has a deliberately empty unit pending domain confirmation.
-No model or scoring branch is named FSK or PSK.
+The MOD1 seed defines 33 comments, nine specific modulations and two fallback
+modulations. Frequency starts with an empty unit pending domain confirmation.
+Each catalogue import records its version in `CatalogueImport` in the same
+transaction as its changes. Subsequent starts preserve administrator edits.
+WSG2 chooses a specific modulation for recognised stock configurations and
+keeps custom destinations. Its legacy configuration stores pre/post durations
+in seconds. The interface and new CSV time columns use milliseconds.
 
 `SignalValue` and `LogValue` use a common typed strategy with nullable Decimal and
 timezone-aware datetime columns and a text column for text/choice data. No row or
 an empty typed value represents an intentionally blank reference. `TaskField`
-explicitly selects fields; absence from that relationship means ignored/hidden.
+records the selection. Fields outside that relationship are hidden and ignored.
+New tasks start with all active common and applicable comments. Adding an
+unrelated comment sets `TaskField.expect_blank`, so a stale reference cannot
+become the answer. Existing selections retain their previous scoring behaviour.
 Existing field types cannot be changed through Options once referenced by data.
 Reference/configuration rows are protected from accidental deletion when in use.
 

@@ -73,3 +73,9 @@ class ScoringSettings(models.Model):
         return cls.objects.get_or_create(pk=1)[0]
     def __str__(self):
         return 'Global scoring defaults'
+
+
+class CatalogueImport(models.Model):
+    """Remember one-time installs so removing a default survives restarts."""
+    name = models.CharField(max_length=80, primary_key=True)
+    installed_at = models.DateTimeField(auto_now_add=True)

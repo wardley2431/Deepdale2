@@ -10,13 +10,36 @@ MODES = (('fsk', '2-FSK'), ('psk', 'M-PSK'), ('mfsk', 'M-FSK'), ('multitone', 'M
 SOURCES = (
     ('frequency', 'Carrier / multitone centre frequency (Hz)'),
     ('rate', 'Actual modulation rate (Bauds)'),
-    ('excursion', 'FSK peak-to-peak excursion (Hz)'),
-    ('tone_count', 'MFSK tone count'),
-    ('tone_spacing', 'MFSK tone spacing (Hz)'),
+    ('excursion', 'Peak-to-peak excursion (Hz)'),
+    ('tone_count', 'Number of frequency levels'),
+    ('tone_spacing', 'Shift (Hz)'),
     ('phase_states', 'PSK phase states'),
     ('carrier_count', 'Multitone carrier count'),
     ('carrier_spacing', 'Multitone carrier spacing (Hz)'),
+    ('etd', 'Element time duration (ms)'),
+    ('smi', 'Shift modulation index'),
+    ('bits_per_baud', 'Bits per baud'),
+    ('data_rate', 'Data rate (bits/s)'),
+    ('centre_frequency', 'Centre frequency (Hz)'),
+    ('simultaneous_levels', 'Number of simultaneous levels'),
+    ('overall_bandwidth', 'First to last tone centre (Hz)'),
+    ('power_break', 'Tone collapse power (MTBPSK or MTQPSK)'),
+    ('null_bandwidth', 'Nominal PSK null-to-null bandwidth (Hz)'),
 )
+
+# A source may apply only to a subset of a mode, e.g. ETD for all-FSK multitone.
+MODE_SOURCES = {
+    'fsk': {'excursion', 'etd', 'smi'},
+    'mfsk': {'tone_count', 'tone_spacing', 'centre_frequency', 'simultaneous_levels',
+             'excursion', 'etd', 'bits_per_baud', 'data_rate'},
+    'psk': {'phase_states', 'bits_per_baud', 'data_rate', 'null_bandwidth'},
+    'multitone': {'carrier_count', 'carrier_spacing', 'centre_frequency', 'simultaneous_levels',
+                  'tone_count', 'overall_bandwidth', 'power_break', 'excursion', 'etd', 'smi'},
+}
+
+
+def allowed_sources(mode):
+    return {'frequency', 'rate'} | MODE_SOURCES[mode]
 
 
 class GeneratorMapping(models.Model):
@@ -44,8 +67,7 @@ class ReferenceMapping(models.Model):
         if self.field_id and self.field.data_type not in ('decimal', 'integer'):
             raise ValidationError({'field': 'Generator numeric sources require a decimal or integer measurement field.'})
         if self.mapping_id:
-            specific = {'fsk': {'excursion'}, 'mfsk': {'tone_count', 'tone_spacing'}, 'psk': {'phase_states'}, 'multitone': {'carrier_count', 'carrier_spacing'}}
-            if self.source not in {'frequency', 'rate'} | specific[self.mapping.mode]:
+            if self.source not in allowed_sources(self.mapping.mode):
                 raise ValidationError({'source': 'This source is not produced by the selected generator mode.'})
 
 

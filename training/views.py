@@ -149,31 +149,50 @@ def task_detail(request, pk):
     return render(request, 'training/task_detail.html', {'task': task, 'log': log, 'has_capture': has_capture})
 
 
+def _task_snapshot(task):
+    links = list(task.selected_fields.values_list('field_id', 'expect_blank'))
+    return {
+        **snapshot(task),
+        'selected_fields': [key for key, _ in links],
+        'extra_comments': [key for key, blank in links if blank],
+        'screenshots': list(task.evidence_requirements.values('position', 'label')),
+    }
+
+
 @staff_required
 def task_create(request, pk=None):
-    task = get_object_or_404(Task, pk=pk) if pk else Task()
-    before = {**snapshot(task), 'selected_fields': list(task.selected_fields.values_list('field_id', flat=True)), 'screenshots': list(task.evidence_requirements.values('position', 'label'))} if pk else None
     signal_id = filter_id(request.GET['signal']) if request.GET.get('signal') else None
-    form = TaskForm(request.POST or None, instance=task, actor=request.user, signal_id=signal_id)
-    if request.method == 'POST' and form.is_valid():
+    if request.method == 'POST':
         with transaction.atomic():
             lock_actor(request, 'instructor')
-            if pk:
-                locked_task = Task.objects.select_for_update().get(pk=pk)
-                if locked_task.logs.filter(state='submitted').exists() and any(name in form.changed_data for name in form.assessment_fields):
-                    form.add_error(None, 'Assessment configuration is locked because a Log has been submitted. Create another Task for a changed assessment.')
-                    return render(request, 'training/task_form.html', {'form': form, 'title': 'Edit Task', 'task': locked_task})
-            task = form.save(commit=False)
-            if not task.pk:
-                task.creator = request.user
-            task.save()
-            TaskField.objects.filter(task=task).delete()
-            TaskField.objects.bulk_create([TaskField(task=task, field=field) for field in form.cleaned_data['selected_fields']])
-            EvidenceRequirement.objects.filter(task=task).delete()
-            EvidenceRequirement.objects.bulk_create([EvidenceRequirement(task=task, position=position, label=form.cleaned_data[f'screenshot_{position}_label']) for position in (1, 2) if form.cleaned_data[f'screenshot_{position}_label']])
-            record(request.user, 'task.updated' if pk else 'task.created', task, before=before, after={**snapshot(task), 'selected_fields': list(form.cleaned_data['selected_fields'].values_list('pk', flat=True)), 'screenshots': [form.cleaned_data[f'screenshot_{position}_label'] for position in (1, 2)]})
-        messages.success(request, 'Task saved.')
-        return redirect('task_detail', pk=task.pk)
+            # Validate against the locked task so a concurrent submission cannot
+            # slip between the assessment lock check and saving a new selection.
+            task = get_object_or_404(Task.objects.select_for_update(), pk=pk) if pk else Task()
+            before = _task_snapshot(task) if pk else None
+            form = TaskForm(request.POST, instance=task, actor=request.user)
+            if form.is_valid():
+                task = form.save(commit=False)
+                if not task.pk:
+                    task.creator = request.user
+                task.save()
+                if not pk or {'selected_fields', 'signal_file'}.intersection(form.changed_data):
+                    task.selected_fields.all().delete()
+                    TaskField.objects.bulk_create([
+                        TaskField(task=task, field=field, expect_blank=form.expects_blank(field.pk))
+                        for field in form.cleaned_data['selected_fields']
+                    ])
+                if not pk or {'screenshot_1_label', 'screenshot_2_label'}.intersection(form.changed_data):
+                    task.evidence_requirements.all().delete()
+                    EvidenceRequirement.objects.bulk_create([
+                        EvidenceRequirement(task=task, position=position, label=form.cleaned_data[f'screenshot_{position}_label'])
+                        for position in (1, 2) if form.cleaned_data[f'screenshot_{position}_label']
+                    ])
+                record(request.user, 'task.updated' if pk else 'task.created', task, before=before, after=_task_snapshot(task))
+                messages.success(request, 'Task saved.')
+                return redirect('task_detail', pk=task.pk)
+    else:
+        task = get_object_or_404(Task, pk=pk) if pk else Task()
+        form = TaskForm(instance=task, actor=request.user, signal_id=signal_id)
     return render(request, 'training/task_form.html', {'form': form, 'title': 'Edit Task' if pk else 'Create Task', 'task': task})
 
 
@@ -199,7 +218,11 @@ def signal_create(request, pk=None):
     form = SignalForm(request.POST or None, instance=signal, modulation_id=modulation_id)
     if request.GET.get('modulation') and not request.POST:
         form.initial['modulation'] = request.GET['modulation']
-    if request.method == 'POST' and form.is_valid():
+    if request.method == 'POST' and 'calculate' in request.POST:
+        filled = form.fill_calculations()
+        note = ('Calculated ' + ', '.join(filled) + '.') if filled else 'No further references could be calculated from the current entries.'
+        messages.info(request, note + ' Review the values before saving.')
+    elif request.method == 'POST' and form.is_valid():
         with transaction.atomic():
             lock_actor(request, 'instructor')
             signal = form.save(commit=False)
@@ -300,7 +323,7 @@ def log_detail(request, pk):
     show_feedback = request.user.is_instructor or (log.state == 'submitted' and log.feedback_released)
     editable = request.user.pk == log.trainee_id and log.state == 'draft' and request.user.current_course_id == log.task.course_id and log.task.active and log.task.course.active
     recent_start = log.reference_time_snapshot - timedelta(minutes=log.lookback_minutes_snapshot or 0) if log.reference_time_snapshot else None
-    return render(request, 'training/log_detail.html', {'log': log, 'show_feedback': show_feedback, 'editable': editable, 'values': log.values.select_related('field').order_by('field__order'), 'results': log.results.all() if show_feedback else [], 'evidence': log.evidence.order_by('position'), 'recent_window_start': recent_start if show_feedback else None})
+    return render(request, 'training/log_detail.html', {'log': log, 'show_feedback': show_feedback, 'editable': editable, 'values': log.values.filter(field_id__in=log.task.selected_fields.values('field_id')).select_related('field').order_by('field__order', 'field__name'), 'results': log.results.all() if show_feedback else [], 'evidence': log.evidence.order_by('position'), 'recent_window_start': recent_start if show_feedback else None})
 
 
 def operation(request, obj, title, description, service, return_name, return_pk, **kwargs):
@@ -499,6 +522,17 @@ def settings_view(request):
 
 
 @admin_required
+def comment_matrix(request):
+    modes = list(ModulationType.objects.filter(active=True))
+    assignments = set(ModulationField.objects.values_list('field_id', 'modulation_id'))
+    rows = [
+        (field, [field.common or (field.pk, mode.pk) in assignments for mode in modes])
+        for field in MeasurementField.objects.filter(active=True).order_by('-common', 'order', 'name')
+    ]
+    return render(request, 'training/comment_matrix.html', {'modes': modes, 'rows': rows})
+
+
+@admin_required
 def setting_edit(request, kind, pk=None):
     if kind not in SETTINGS_FORMS:
         raise Http404
@@ -506,6 +540,7 @@ def setting_edit(request, kind, pk=None):
     obj = ScoringSettings.load() if kind == 'scoring' else get_object_or_404(model, pk=pk) if pk else model()
     before = snapshot(obj) if obj.pk else None
     if kind == 'field' and obj.pk:
+        before['applicable_modulations'] = list(obj.modulations.values_list('pk', flat=True))
         before['choices'] = list(FieldChoice.objects.filter(field=obj).values('value', 'label', 'order'))
     if kind == 'modulation' and obj.pk:
         before['applicable_fields'] = list(ModulationField.objects.filter(modulation=obj).values_list('field_id', flat=True))
@@ -523,10 +558,14 @@ def setting_edit(request, kind, pk=None):
                 FieldChoice.objects.filter(field=obj).delete()
                 FieldChoice.objects.bulk_create([FieldChoice(field=obj, value=value, label=label, order=index) for index, (value, label) in enumerate(form.parsed_choices)])
                 after['choices'] = form.parsed_choices
+                if 'applicable_modulations' in form.changed_data or not before:
+                    obj.modulations.set(form.cleaned_data['applicable_modulations'])
+                after['applicable_modulations'] = list(obj.modulations.values_list('pk', flat=True))
             record(request.user, f'settings.{kind}.updated' if before else f'settings.{kind}.created', obj, before=before, after=after, settings_change=True)
         messages.success(request, 'Option saved. Submitted scoring snapshots are preserved.')
         return redirect('settings')
-    return form_page(request, form, f'{"Edit" if obj.pk else "Create"} {kind.title()} option')
+    label = 'comment' if kind == 'field' else f'{kind.title()} option'
+    return form_page(request, form, f'{"Edit" if obj.pk else "Create"} {label}')
 
 
 @admin_required

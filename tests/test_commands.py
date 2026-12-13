@@ -18,7 +18,10 @@ class DevelopmentCommandTests(DomainTestCase):
         field = MeasurementField.objects.get(key='modulation-rate')
         self.assertEqual(field.name, 'Modulation Rate')
         self.assertEqual(field.unit, 'Bauds')
-        self.assertEqual(set(ModulationField.objects.filter(field=field).values_list('modulation__name', flat=True)), {'FSK', 'PSK'})
+        self.assertSetEqual(
+            set(ModulationField.objects.filter(field=field).values_list('modulation__name', flat=True)),
+            {'OOK', 'FSK', 'MFSK', 'MFC', 'MSK', 'BPSK', 'QPSK', 'MTPSK', 'MTFSK', 'PSK', 'Multitone'},
+        )
         field.tolerance = 7
         field.default_marks = 12
         field.save()

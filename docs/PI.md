@@ -90,7 +90,16 @@ The private `.env` file controls allowed hosts, the published port, secrets and 
 
 `DEEPDALE_BIND_ADDRESS=0.0.0.0` allows LAN access. Set it to `127.0.0.1` when a local reverse proxy should be the only entry point. To change the port, edit `DEEPDALE_PORT`, then run `docker compose up -d`. Host-side Docker port publishing and the Pi/network firewall must permit the chosen connection. This setup does not modify firewall rules or create router port forwarding.
 
-`SEED_CATALOGUE=1` and `SEED_WSG=1` enable the startup imports. They can be explicitly set to `0` once an operator wants to manage catalogue changes manually. Existing user-edited settings and generator mappings are preserved by the import rules; read the management commands before changing imported catalogue identifiers.
+`SEED_CATALOGUE=1` and `SEED_WSG=1` enable the startup imports. These are the defaults. The MOD1 update installs the new comments and WSG2 mappings once, preserves saved task selections and keeps administrator changes on subsequent starts.
+
+If you disabled automatic imports and want the MOD1 update, run both commands after the rebuild, in this order. Use `sudo` if required for Docker.
+
+```sh
+docker compose exec web python manage.py seed_catalogue
+docker compose exec web python manage.py seed_wsg
+```
+
+Sign in with your existing administrator account and open **Options → Comment matrix** to check the assignments. Review blank references before creating new tasks from previously saved Signal Files. You can ignore the first-administrator prompt at the end of setup on an existing installation.
 
 Compose maintains two named volumes:
 

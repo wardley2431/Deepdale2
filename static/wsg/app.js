@@ -58,8 +58,8 @@ const defaults = {
   interferencePercent: 35,
   interferers: 2,
   fadeMs: 5,
-  pre: 0.15,
-  post: 0.15,
+  pre: 150,
+  post: 150,
 };
 
 function showToast(message) {
@@ -82,7 +82,11 @@ function getFieldValue(id) {
 }
 
 function readPayload() {
-  return Object.fromEntries(fieldIds.map((id) => [id, getFieldValue(id)]));
+  const payload = Object.fromEntries(fieldIds.map((id) => [id, getFieldValue(id)]));
+  // The generation API and saved captures use seconds for silence.
+  payload.pre /= 1000;
+  payload.post /= 1000;
+  return payload;
 }
 
 function writePayload(values) {
@@ -165,7 +169,7 @@ function render(result) {
   const meta = result.metadata;
   labels.mode.textContent = meta.mode.toUpperCase();
   labels.samples.textContent = meta.samples.toLocaleString();
-  labels.duration.textContent = `${meta.duration}s`;
+  labels.duration.textContent = `${meta.durationMs} ms`;
   labels.rms.textContent = meta.rms.toFixed(5);
 
   downloads.wav.href = result.downloads.wav;

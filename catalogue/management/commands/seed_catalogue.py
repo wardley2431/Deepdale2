@@ -1,33 +1,40 @@
 from django.core.management.base import BaseCommand
+from django.db import transaction
+
 from accounts.permissions import create_role_groups
-from catalogue.models import ModulationType, MeasurementField, ModulationField, FieldChoice, ScoringSettings
+from catalogue.mod1 import APPLICABLE, CHOICES, COMMON, DEFINITIONS, OLD_LABELS
+from catalogue.models import CatalogueImport, FieldChoice, MeasurementField, ModulationField, ModulationType, ScoringSettings
+
 
 class Command(BaseCommand):
-    help = 'Add only the initial FSK/PSK catalogue, scoring defaults and named roles. Existing settings are preserved.'
+    help = 'Install MOD1 comments once. Keep existing tasks, scoring settings and later catalogue edits.'
+
+    @transaction.atomic
     def handle(self, *args, **options):
         create_role_groups()
         ScoringSettings.load()
-        definitions = [
-            ('start-time', 'Start Time', 'datetime', '', True),
-            ('stop-time', 'Stop Time', 'datetime', '', True),
-            ('frequency', 'Frequency', 'decimal', '', True),
-            ('modulation-type', 'Modulation Type', 'choice', '', True),
-            ('modulation-rate', 'Modulation Rate', 'decimal', 'Bauds', False),
-            ('excursion', 'Excursion', 'decimal', 'Hz', False),
-            ('smi', 'SMI', 'decimal', '', False),
-            ('etd', 'ETD', 'decimal', 'ms', False),
-            ('null-to-null-bandwidth', 'Null to Null Bandwidth', 'decimal', 'Hz', False),
-            ('db-drop', 'DB Drop', 'decimal', 'DB', False),
-            ('power-break', 'Power Break', 'decimal', '', False),
-        ]
+        _, install = CatalogueImport.objects.get_or_create(name='mod1-comments-v1')
+        if not install:
+            self.stdout.write('MOD1 comments already installed. Existing catalogue preserved.')
+            return
+
         fields = {}
-        for order, (key, name, kind, unit, common) in enumerate(definitions):
-            fields[key], _ = MeasurementField.objects.get_or_create(key=key, defaults={
-                'name': name, 'data_type': kind, 'unit': unit, 'common': common, 'order': order})
-        for name, keys in [('FSK', ['modulation-rate', 'excursion', 'smi', 'etd']),
-                           ('PSK', ['modulation-rate', 'null-to-null-bandwidth', 'db-drop', 'power-break'])]:
-            modulation, _ = ModulationType.objects.get_or_create(name=name)
+        for order, (key, name, kind, unit) in enumerate(DEFINITIONS):
+            field, created = MeasurementField.objects.get_or_create(key=key, defaults={
+                'name': name, 'data_type': kind, 'unit': unit, 'common': key in COMMON, 'order': order,
+            })
+            fields[key] = field
+            if not created and field.name == OLD_LABELS.get(key) and field.data_type == kind:
+                field.name = name
+                if field.key == 'db-drop' and field.unit == 'DB':
+                    field.unit = 'dB'
+                field.save(update_fields=['name', 'unit'])
+            if field.data_type == 'choice':
+                for index, value in enumerate(CHOICES.get(key, ())):
+                    FieldChoice.objects.get_or_create(field=field, value=value, defaults={'label': value, 'order': index})
+
+        for index, (name, keys) in enumerate(APPLICABLE.items()):
+            modulation, _ = ModulationType.objects.get_or_create(name=name, defaults={'order': index})
             for key in keys:
                 ModulationField.objects.get_or_create(modulation=modulation, field=fields[key])
-            FieldChoice.objects.get_or_create(field=fields['modulation-type'], value=name, defaults={'label': name})
-        self.stdout.write(self.style.SUCCESS('Initial catalogue and role permissions ready; existing values preserved.'))
+        self.stdout.write(self.style.SUCCESS('MOD1 comments and role permissions ready.'))

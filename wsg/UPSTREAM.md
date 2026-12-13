@@ -20,11 +20,17 @@ reject invalid payload modes and non-finite JSON numbers. The original sample
 limit is retained. Stored PCM is shared across Django workers and survives
 container restarts with the PostgreSQL volume.
 
-`seed_wsg` inserts missing catalogue entries and mode mappings. Existing mappings,
-conversion multipliers, deleted mapping rows, and edited measurement definitions
-are preserved. Automatic defaults cover only deterministic source measurements;
-unsupported signal characteristics are left for Instructor review. The actual
-modulation rate uses sample rate divided by the rounded samples-per-symbol value.
+`seed_catalogue` installs the comment definitions. `seed_wsg` installs the four
+generator mappings and adds new calculated sources once. Subsequent runs preserve
+administrator changes, including removed bindings. Stock PSK and Multitone
+destinations specialise according to the generated carrier settings, and
+non-power-of-two MFSK resolves to MFC. A custom destination takes precedence.
+
+Measurements use the actual rounded samples per symbol. ETD is 1000 times the
+symbol length divided by the sample rate. The browser shows silence, fade,
+duration and chart time in milliseconds. The existing generation API keeps
+pre/post silence in seconds. New CSV previews use time_ms. Older stored CSVs
+retain their original time_seconds column.
 
 WSG capture storage is included in database backups. A capture attached to a
 Signal File is deleted when that Signal File is deliberately deleted. Generating

@@ -426,8 +426,11 @@ def wav_bytes(signal: list[float], fs: int) -> bytes:
 def decimate_time_series(signal: list[float], fs: int, target_points: int = 900) -> list[dict[str, float]]:
     if not signal:
         return []
-    step = max(1, len(signal) // target_points)
-    return [{"t": round(index / fs * 1000.0, 4), "v": round(signal[index], 6)} for index in range(0, len(signal), step)][:target_points]
+    # Select both endpoints even when the sample count is not divisible by
+    # target_points. Truncating a fixed stride used to hide the end of the capture.
+    count = min(len(signal), target_points)
+    indices = (i * (len(signal) - 1) // max(1, count - 1) for i in range(count))
+    return [{"t": round(index / fs * 1000.0, 4), "v": round(signal[index], 6)} for index in indices]
 
 
 def compute_spectrum(signal: list[float], fs: int) -> list[dict[str, float]]:
@@ -459,9 +462,9 @@ def compute_spectrum(signal: list[float], fs: int) -> list[dict[str, float]]:
 def csv_preview_bytes(signal: list[float], fs: int, limit: int = 5000) -> bytes:
     text = io.StringIO(newline="")
     writer = csv.writer(text)
-    writer.writerow(["sample_index", "time_seconds", "amplitude"])
+    writer.writerow(["sample_index", "time_ms", "amplitude"])
     for index, sample in enumerate(signal[:limit]):
-        writer.writerow([index, f"{index / fs:.9f}", f"{sample:.8f}"])
+        writer.writerow([index, f"{index * 1000 / fs:.9f}", f"{sample:.8f}"])
     return text.getvalue().encode("utf-8")
 
 

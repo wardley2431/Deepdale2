@@ -104,9 +104,7 @@ class GeneratorHTTPTests(DomainTestCase):
         self.assertEqual(response.url, reverse('task_create') + f'?signal={signal.pk}')
         form = self.client.get(response.url).context['form']
         self.assertEqual(form.initial['signal_file'], signal.pk)
-        self.assertSetEqual(set(form.initial['selected_fields']), {
-            item.field_id for item in signal.values.select_related('field') if item.value is not None
-        })
+        self.assertSetEqual(set(form.initial['selected_fields']), set(signal.available_fields().values_list('pk', flat=True)))
         values = {value.field.key: value.value for value in signal.values.select_related('field')}
         self.assertEqual(values['frequency'], Decimal('1700'))
         self.assertEqual(values['modulation-rate'], Decimal('100'))

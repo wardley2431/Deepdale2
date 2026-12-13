@@ -28,10 +28,18 @@ This setup uses HTTP on the local network. Use test data and keep the Pi on a tr
 
 1. Open **WSG2** as an instructor or administrator. Choose 2-FSK, M-FSK, M-PSK or Multitone and set the signal parameters.
 2. Generate the capture, inspect its waveform and spectrum, then choose the option to create a task. Review and correct the suggested reference values.
-3. Save the references, select a course and name the task. Fields with reference values start selected. Adjust the selection before saving.
+3. Save the references, select a course and name the task. All common and modulation-specific comments start selected. Review any marked **Blank** before saving.
 4. Learners can download the WAV or .16t from the active task and submit a log. The instructor's reference values and CSV are kept out of the learner download.
 
-The mappings and tolerances are **trial defaults**. Administrators can adjust the WSG2 mappings and the measurement fields in Training. Confirm units, field applicability and tolerances before using scores for assessment.
+## Practical comments
+
+Administrators can open **Options → Comment matrix** to see the active comments for each modulation. Select a row or column heading to edit the assignments. Use **Add comment** for a new measurement, set its unit, marks and tolerance, then choose the applicable modulations or mark it common. Check the trial tolerances before using scores for assessment.
+
+- The initial catalogue covers OOK, FSK, MFSK, MFC, MSK, BPSK, QPSK, MTPSK and MTFSK. PSK and Multitone remain available for older tasks and other captures.
+- OOK adds only ETD and modulation rate to the common comments. MFSK and MFC use **Shift**. MTFSK keeps the shared multitone comments and uses ETD, modulation rate, excursion and SMI.
+- Signal durations use **ms**. Start and stop are UTC timestamps. In a manual Signal File, **Calculate missing values** fills gaps for review. For example, eight MFSK levels with a 20 ms ETD give 50 baud, three bits per baud and 150 bps.
+- When creating a task, **Add all comments** selects every active comment. **Relevant comments** restores the defaults. Individual selections can be adjusted. Existing tasks keep their saved selections.
+- A selected comment marked **Blank** expects an empty answer. A trainee who enters a value receives the configured penalty. Review older Signal Files for missing references before using them in new tasks. Comments outside the modulation's assignments always expect an empty answer when added to a new task.
 
 ## Running a theory test
 
@@ -63,9 +71,9 @@ deepdale2/
 
 `User` uses Django groups named Trainee, Instructor and Administrator. An application Administrator is separate from a technical Django superuser. Users have a controlled Rank and one current/default Course. Instructors can access all Courses; their alignment preselects forms and Log filters. Moving a trainee preserves the Course recorded on their old Logs.
 
-`MeasurementField` defines the field's type, unit, marks, tolerance, order and common/active status. `ModulationField` associates one field with multiple modulation types; `FieldChoice` defines optional choice values. `SignalValue` and `LogValue` use typed relational columns. Adding a modulation or field does not require a new Python model. FSK and PSK are initial catalogue data, not hard-coded scoring cases. Frequency's initial unit is blank pending domain confirmation.
+`MeasurementField` defines the field's type, unit, marks, tolerance, order and common/active status. `ModulationField` associates one field with multiple modulation types; `FieldChoice` defines optional choice values. `SignalValue` and `LogValue` use typed relational columns. Adding a modulation or field does not require a new Python model. Scoring uses the saved catalogue and task selections. Frequency's initial unit is blank pending domain confirmation.
 
-`SignalFile` holds reference measurements, not the external training material. A `Task` selects fields from its Signal File's modulation and common fields. Unselected fields are hidden and ignored. Selected blank references mean the trainee should leave the answer blank. A `Log` is unique per trainee/Task. Submitted field results and evidence marks preserve a relational scoring snapshot.
+`SignalFile` holds reference measurements, not the external training material. A `Task` defaults to relevant comments and can include the entire active catalogue. Unselected fields are hidden and ignored. Selected blank references mean the trainee should leave the answer blank. A `Log` is unique per trainee/Task. Submitted field results and evidence marks preserve a relational scoring snapshot.
 
 ## Windows and offline prerequisites
 

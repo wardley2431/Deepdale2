@@ -131,12 +131,22 @@ class Task(models.Model):
 class TaskField(models.Model):
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='selected_fields')
     field = models.ForeignKey('catalogue.MeasurementField', on_delete=models.PROTECT)
+    # Pin the choice at selection time. A later catalogue change must not
+    # turn an extra comment into a marked reference, or vice versa.
+    expect_blank = models.BooleanField(default=False, editable=False)
+
     class Meta:
         ordering = ['field__order', 'field__name']
         constraints = [models.UniqueConstraint(fields=['task', 'field'], name='unique_task_field')]
     def clean(self):
-        if self.task_id and self.field_id and not self.task.signal_file.available_fields().filter(pk=self.field_id).exists():
-            raise ValidationError('The measurement must be common or applicable to the Signal File modulation.')
+        if not self.task_id or not self.field_id:
+            return
+        if self.pk and TaskField.objects.filter(pk=self.pk, task_id=self.task_id, field_id=self.field_id).exists():
+            return
+        if not self.field.active:
+            raise ValidationError({'field': 'Choose an active comment.'})
+        self.expect_blank = not self.task.signal_file.available_fields().filter(pk=self.field_id).exists()
+
 
 class EvidenceRequirement(models.Model):
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='evidence_requirements')

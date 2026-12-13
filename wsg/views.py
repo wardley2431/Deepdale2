@@ -70,6 +70,7 @@ def generate(request):
         metadata = {
             'mode': config.mode, 'fs': config.fs, 'baud': config.baud,
             'samples': len(signal), 'duration': round(len(signal) / config.fs, 4),
+            'durationMs': round(len(signal) * 1000 / config.fs, 4),
             'peak': round(max((abs(x) for x in signal), default=0), 6),
             'rms': round(engine.rms(signal), 6),
             'impair': bool(config.impairments and config.impairments.enable), 'seed': config.seed,
@@ -164,7 +165,7 @@ def mappings(request, mode=None):
         return private(render(request, 'wsg/mappings.html', {'mappings': GeneratorMapping.objects.select_related('modulation')}))
     mapping = get_object_or_404(GeneratorMapping, mode=mode)
     form = MappingForm(request.POST or None, instance=mapping)
-    formset = BindingFormSet(request.POST or None, instance=mapping, prefix='bindings')
+    formset = BindingFormSet(request.POST or None, instance=mapping, prefix='bindings', form_kwargs={'mode': mapping.mode})
     if request.method == 'POST' and form.is_valid() and formset.is_valid():
         with transaction.atomic():
             actor = locked_actor(request, administrator=True)
@@ -172,7 +173,13 @@ def mappings(request, mode=None):
             before = {'modulation': previous.modulation_id, 'bindings': list(previous.bindings.values('field_id', 'source', 'multiplier'))}
             mapping = form.save()
             formset.save()
-            for binding in mapping.bindings.select_related('field'):
+            # A multiplier change must not make e.g. FSK-only measurements
+            # applicable to a mixed Multitone task, or restore an edited catalogue.
+            fields_to_link = list(formset.new_objects)
+            fields_to_link.extend(row for row, changed in formset.changed_objects if 'field' in changed)
+            if previous.modulation_id != mapping.modulation_id:
+                fields_to_link = mapping.bindings.select_related('field')
+            for binding in fields_to_link:
                 if not binding.field.common:
                     ModulationField.objects.get_or_create(modulation=mapping.modulation, field=binding.field)
             record(actor, 'settings.wsg_mapping.updated', mapping, before=before, after={'modulation': mapping.modulation_id, 'bindings': list(mapping.bindings.values('field_id', 'source', 'multiplier'))}, settings_change=True)

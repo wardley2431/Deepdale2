@@ -60,7 +60,10 @@ def submit_log(log, actor):
         FieldResult.objects.create(
             log=current,
             field=link.field,
-            **score_field(link.field, expectations.get(link.field_id), answers.get(link.field_id), settings.irrelevant_penalty, task),
+            **score_field(
+                link.field, None if link.expect_blank else expectations.get(link.field_id),
+                answers.get(link.field_id), settings.irrelevant_penalty, task,
+            ),
         )
     if len(requirements) > 2 or any(item.position not in (1, 2) for item in requirements):
         raise ValidationError("A task can require at most two screenshot positions.")

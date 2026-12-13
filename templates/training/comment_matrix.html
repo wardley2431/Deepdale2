@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Comment matrix · DEEPDALE 2{% endblock %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">Administration · Options</div>
+            <h1>Comment matrix</h1>
+            <p>A tick means the comment starts selected on a new task. Choose a comment or modulation to edit its assignments. Existing tasks keep their selections.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-primary" href="{% url 'settings' %}">Options</a>
+            <a class="btn btn-primary" href="{% url 'setting_create' 'field' %}">Add comment</a>
+        </div>
+    </div>
+    <div class="card table-card">
+        <div class="card-header">
+            <h2>Active comments by modulation</h2>
+            <small>{{ rows|length }} comments · {{ modes|length }} modulations</small>
+        </div>
+        <div class="comment-matrix" tabindex="0" role="region" aria-label="Active comment assignments">
+            <table class="table table-sm align-middle text-center mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col" class="text-start">Comment</th>
+                        {% for mode in modes %}
+                            <th scope="col"><a href="{% url 'setting_edit' 'modulation' mode.pk %}">{{ mode.name }}</a></th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for field, cells in rows %}
+                        <tr>
+                            <th scope="row" class="text-start">
+                                <a href="{% url 'setting_edit' 'field' field.pk %}">{{ field.name }}</a>
+                                {% if field.unit %}<small class="text-muted">{{ field.unit }}</small>{% endif %}
+                                {% if field.common %}<small class="badge-soft">Common</small>{% endif %}
+                            </th>
+                            {% for enabled in cells %}
+                                <td>{% if enabled %}<span class="matrix-tick" aria-hidden="true">✓</span><span class="visually-hidden">Selected</span>{% else %}<span class="text-secondary" aria-hidden="true">–</span><span class="visually-hidden">Unselected</span>{% endif %}</td>
+                            {% endfor %}
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="{{ modes|length|add:1 }}" class="empty-state">No active comments yet. Add your first comment in Options.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <p class="small text-muted mt-3">Only active entries are shown. Use Options to manage inactive entries. Instructors can add other active comments when creating a task.</p>
+{% endblock %}

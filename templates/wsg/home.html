@@ -61,7 +61,7 @@
               <label><span>Carrier Hz</span><input id="fc" type="number" min="1" step="1"></label>
               <label class="mode-field mode-fsk"><span>FSK excursion</span><input id="exc" type="number" min="1" step="1"></label>
               <label class="mode-field mode-mfsk mode-psk"><span>M value</span><input id="M" type="number" min="2" step="1"></label>
-              <label class="mode-field mode-mfsk"><span>MFSK spacing</span><input id="spacing" type="number" min="1" step="1"></label>
+              <label class="mode-field mode-mfsk"><span>Shift (Hz)</span><input id="spacing" type="number" min="1" step="1"></label>
             </div>
             <label class="check mode-field mode-psk"><input id="gray" type="checkbox"> <span>Gray-map PSK symbols</span></label>
           </section>
@@ -102,9 +102,9 @@
           <section>
             <h2>Edges</h2>
             <div class="grid-two">
-              <label><span>Fade ms</span><input id="fadeMs" type="number" min="0" max="1000" step="1"></label>
-              <label><span>Pre silence</span><input id="pre" type="number" min="0" max="10" step="0.01"></label>
-              <label><span>Post silence</span><input id="post" type="number" min="0" max="10" step="0.01"></label>
+              <label><span>Fade (ms)</span><input id="fadeMs" type="number" min="0" max="1000" step="1"></label>
+              <label><span>Pre-silence (ms)</span><input id="pre" type="number" min="0" max="10000" step="1"></label>
+              <label><span>Post-silence (ms)</span><input id="post" type="number" min="0" max="10000" step="1"></label>
             </div>
           </section>
 

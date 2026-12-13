@@ -32,6 +32,7 @@ urlpatterns = [
     path('courses/<int:pk>/edit/', views.course_edit, name='course_edit'),
     path('default-course/', views.default_course, name='default_course'),
     path('options/', views.settings_view, name='settings'),
+    path('options/comments/', views.comment_matrix, name='comment_matrix'),
     path('options/<str:kind>/create/', views.setting_edit, name='setting_create'),
     path('options/<str:kind>/<int:pk>/', views.setting_edit, name='setting_edit'),
     path('audit/', views.audit_list, name='audit_list'),

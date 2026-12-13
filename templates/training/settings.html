@@ -6,7 +6,10 @@
             <h1>Options / Settings</h1>
             <p>Configure the shared catalogue and scoring defaults. All committed changes are audited.</p>
         </div>
-        <a class="btn btn-outline-primary" href="{% url 'audit_list' %}?settings=1">Settings Audit</a>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-primary" href="{% url 'comment_matrix' %}">Comment matrix</a>
+            <a class="btn btn-outline-primary" href="{% url 'audit_list' %}?settings=1">Settings Audit</a>
+        </div>
     </div>
     <div class="row g-4">
         <div class="col-lg-4">
@@ -53,7 +56,7 @@
                                 <small class="text-muted"> · Inactive</small>
                             {% endif %}
                             </span>
-                            <div><a href="{% url 'setting_edit' 'modulation' modulation.pk %}">Edit / fields</a> <a class="text-danger ms-2" href="{% url 'delete' 'modulation' modulation.pk %}">Delete</a></div>
+                            <div><a href="{% url 'setting_edit' 'modulation' modulation.pk %}">Edit / comments</a> <a class="text-danger ms-2" href="{% url 'delete' 'modulation' modulation.pk %}">Delete</a></div>
                         </div>
                     {% empty %}
                         <div class="empty-state">No modulation catalogue entries.</div>
@@ -64,8 +67,8 @@
         <div class="col-lg-8">
             <div class="card table-card">
                 <div class="card-header">
-                    <h2>Measurement field catalogue</h2>
-                    <a class="btn btn-sm btn-primary" href="{% url 'setting_create' 'field' %}">Add field</a>
+                    <h2>Comment catalogue</h2>
+                    <a class="btn btn-sm btn-primary" href="{% url 'setting_create' 'field' %}">Add comment</a>
                 </div>
                 <div class="table-responsive">
                     <table class="table align-middle">
@@ -96,7 +99,7 @@
                     </table>
                 </div>
             </div>
-            <p class="small text-muted mt-3">Common fields apply to every modulation. Manage specific field applicability under each modulation type. Choice fields have a controlled value/label list.</p>
+            <p class="small text-muted mt-3">Common comments apply to every modulation. Edit a comment to assign it to one or more modulations. You can also edit a modulation to change its comments.</p>
         </div>
     </div>
 {% endblock %}
